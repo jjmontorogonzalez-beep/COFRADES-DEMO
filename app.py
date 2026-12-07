@@ -22,6 +22,11 @@ with db() as con:
             password TEXT NOT NULL
         )
     """)
+    columnas_usuarios = [r["name"] for r in con.execute("PRAGMA table_info(usuarios)")]
+    if "foto_perfil" not in columnas_usuarios:
+        con.execute("ALTER TABLE usuarios ADD COLUMN foto_perfil TEXT")
+    if "portada" not in columnas_usuarios:
+        con.execute("ALTER TABLE usuarios ADD COLUMN portada TEXT")
     con.execute("""
         CREATE TABLE IF NOT EXISTS publicaciones (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -268,13 +273,28 @@ def registro():
         nombre = request.form["nombre"].strip()
         email = request.form["email"].strip().lower()
         password = request.form["password"]
+        archivo_perfil = request.files.get("foto_perfil")
+        archivo_portada = request.files.get("portada")
+
+        def guardar_foto(archivo):
+            if not archivo or not archivo.filename:
+                return None
+            extension = archivo.filename.rsplit(".", 1)[-1].lower()
+            if extension not in ("jpg", "jpeg", "png", "gif", "webp"):
+                raise ValueError("Formato de imagen no permitido")
+            nombre_archivo = uuid4().hex + "." + extension
+            archivo.save(os.path.join("static/uploads", nombre_archivo))
+            return nombre_archivo
+
         if len(password) < 8:
             return "Contraseña de al menos 8 caracteres. <a href='/registro'>Volver</a>"
         try:
             with db() as con:
+                nombre_perfil = guardar_foto(archivo_perfil)
+                nombre_portada = guardar_foto(archivo_portada)
                 con.execute(
-                    "INSERT INTO usuarios(nombre,email,password) VALUES(?,?,?)",
-                    (nombre,email,generate_password_hash(password))
+                    "INSERT INTO usuarios(nombre,email,password,foto_perfil,portada) VALUES(?,?,?,?,?)",
+                    (nombre,email,generate_password_hash(password),nombre_perfil,nombre_portada)
                 )
             return redirect("/")
         except sqlite3.IntegrityError:
@@ -282,10 +302,10 @@ def registro():
     return """
     <body style="background:#111;color:white;font-family:Arial;padding:20px">
     <h1 style="color:#d6b36a">Crear cuenta COFRADES</h1>
-    <form method="POST">
+    <form method="POST" enctype="multipart/form-data">
     <p>Usuario</p><input name="nombre" required>
     <p>Correo</p><input name="email" type="email" required>
-    <p>Contraseña</p><input name="password" type="password" minlength="8" required>
+    <p>Foto de perfil</p><input type="file" name="foto_perfil" accept="image/*"><p>Foto de portada</p><input type="file" name="portada" accept="image/*"><p>Contraseña</p><input name="password" type="password" minlength="8" required>
     <button>Registrarme</button>
     </form><a href="/">Volver</a></body>
     """
@@ -367,11 +387,94 @@ def comentar(pid):
             )
     return redirect("/")
 
+
 @app.route("/perfil")
 def perfil():
     if not session.get("usuario"):
         return redirect("/")
-    return "<h1>Perfil COFRADES</h1><a href='/'>Volver al muro</a>"
+
+    with db() as con:
+        usuario = con.execute(
+            "SELECT nombre, email, foto_perfil, portada FROM usuarios WHERE nombre=?",
+            (session["usuario"],)
+        ).fetchone()
+
+    if not usuario:
+        return redirect("/salir")
+
+    return render_template_string("""
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mi perfil COFRADES</title>
+    <style>
+    body{margin:0;background:#111827;color:white;font-family:Arial}
+    .contenedor{max-width:850px;margin:25px auto;background:#1f2937;border-radius:16px;overflow:hidden}
+    .portada{height:260px;background:#374151 center/cover no-repeat;
+    background-image:url("{{ url_for('static',filename='uploads/'+usuario['portada']) if usuario['portada'] else '' }}")}
+    .datos{padding:20px;position:relative}
+    .foto{width:125px;height:125px;border-radius:50%;object-fit:cover;
+    border:5px solid #1f2937;background:#374151;margin-top:-85px}
+    h1{color:#d6b36a}
+    .boton{display:inline-block;background:#d6b36a;color:#111;padding:12px 18px;border-radius:8px;text-decoration:none;margin-top:12px}
+    </style>
+    </head>
+    <body>
+    <div class="contenedor">
+    <div class="portada"></div>
+    <div class="datos">
+    {% if usuario['foto_perfil'] %}
+    <img class="foto" src="{{ url_for('static',filename='uploads/'+usuario['foto_perfil']) }}">
+    {% else %}
+    <div class="foto"></div>
+    {% endif %}
+    <h1>{{ usuario['nombre'] }}</h1>
+    <p>Miembro de la comunidad COFRADES</p>
+    <h2>Editar mis fotografías</h2>
+    <form method="POST" action="/editar_perfil" enctype="multipart/form-data">
+    <p>Cambiar foto de perfil</p>
+    <input type="file" name="foto_perfil" accept="image/*">
+    <p>Cambiar foto de portada</p>
+    <input type="file" name="portada" accept="image/*">
+    <p><button class="boton" type="submit">Guardar cambios</button></p>
+    </form>
+    <a class="boton" href="/">Volver al muro</a>
+    </div>
+    </div>
+    </body>
+    </html>
+    """, usuario=usuario)
+
+
+@app.route("/editar_perfil", methods=["POST"])
+def editar_perfil():
+    if not session.get("usuario"):
+        return redirect("/")
+
+    cambios = {}
+
+    for campo in ("foto_perfil", "portada"):
+        archivo = request.files.get(campo)
+        if archivo and archivo.filename:
+            extension = archivo.filename.rsplit(".", 1)[-1].lower()
+            if extension not in ("jpg", "jpeg", "png", "gif", "webp"):
+                return "Formato de imagen no permitido", 400
+
+            nombre = uuid4().hex + "." + extension
+            archivo.save(os.path.join("static/uploads", nombre))
+            cambios[campo] = nombre
+
+    if cambios:
+        with db() as con:
+            for campo, nombre in cambios.items():
+                con.execute(
+                    f"UPDATE usuarios SET {campo}=? WHERE nombre=?",
+                    (nombre, session["usuario"])
+                )
+
+    return redirect("/perfil")
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0",port=5000)
