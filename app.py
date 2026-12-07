@@ -51,6 +51,8 @@ with db() as con:
     columnas = [r["name"] for r in con.execute("PRAGMA table_info(publicaciones)")]
     if "imagen" not in columnas:
         con.execute("ALTER TABLE publicaciones ADD COLUMN imagen TEXT")
+    if "fecha" not in columnas:
+        con.execute("ALTER TABLE publicaciones ADD COLUMN fecha TEXT")
 
 os.makedirs("static/uploads", exist_ok=True)
 
@@ -167,12 +169,13 @@ main{display:block;margin:12px auto;padding:0 9px}
 
 <h2 id="publicaciones">📰 Últimas publicaciones</h2>
 {% for p in publicaciones %}
-<div class="card post">
+<div class="card post" id="publicacion-{{p['id']}}">
 <div class="post-head">
 <div class="avatar">👤</div>
 <div>
 <strong>{{p['usuario']}}</strong>
 <div class="muted">En la comunidad COFRADES</div>
+<small class="muted">{{p["fecha"] or "Fecha no disponible"}}</small>
 </div>
 </div>
 <p>{{p['mensaje']}}</p>
@@ -180,10 +183,22 @@ main{display:block;margin:12px auto;padding:0 9px}
 <img src="{{ url_for('static', filename='uploads/' + p['imagen']) }}" style="width:100%;max-height:500px;object-fit:contain;border-radius:12px">
 {% endif %}
 <div class="actions">
-<span>♡ Me gusta</span>
-<span>💬 Comentar</span>
-<span>↗ Compartir</span>
+<form method="POST" action="/like/{{p['id']}}">
+<button type="submit">❤️ Me gusta ({{p['total_likes']}})</button>
+</form>
+<form method="POST" action="/comentar/{{p['id']}}">
+<input name="mensaje" placeholder="Escribe un comentario..." required>
+<button type="submit">💬 Comentar</button>
+</form>
+<button type="button"
+data-url="{{ request.url_root }}#publicacion-{{p['id']}}"
+onclick="navigator.share ? navigator.share({title:'COFRADES',url:this.dataset.url}) : (navigator.clipboard ? navigator.clipboard.writeText(this.dataset.url).then(()=>alert('Enlace copiado')) : prompt('Copia el enlace',this.dataset.url))">
+↗ Compartir
+</button>
 </div>
+{% for c in p['comentarios'] %}
+<div class="muted"><strong>{{c['usuario']}}</strong>: {{c['mensaje']}}</div>
+{% endfor %}
 </div>
 {% else %}
 <div class="card">Todavía no hay publicaciones. ¡Sé el primero en compartir!</div>
@@ -235,6 +250,7 @@ def inicio():
                 "usuario": p["usuario"],
                 "mensaje": p["mensaje"],
                 "imagen": p["imagen"],
+                "fecha": p["fecha"],
                 "total_likes": likes,
                 "comentarios": comentarios
             })
@@ -314,7 +330,7 @@ def publicar():
     if mensaje or nombre_imagen:
         with db() as con:
             con.execute(
-                "INSERT INTO publicaciones(usuario,mensaje,imagen) VALUES(?,?,?)",
+                "INSERT INTO publicaciones(usuario,mensaje,imagen,fecha) VALUES(?,?,?,CURRENT_TIMESTAMP)",
                 (session["usuario"], mensaje, nombre_imagen)
             )
 
