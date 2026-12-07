@@ -1,5 +1,6 @@
 from flask import Flask, request, redirect, session, render_template_string
 from werkzeug.security import generate_password_hash, check_password_hash
+from uuid import uuid4
 import os
 import sqlite3
 
@@ -25,7 +26,8 @@ with db() as con:
         CREATE TABLE IF NOT EXISTS publicaciones (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             usuario TEXT NOT NULL,
-            mensaje TEXT NOT NULL
+            mensaje TEXT NOT NULL,
+            imagen TEXT
         )
     """)
     con.execute("""
@@ -44,6 +46,13 @@ with db() as con:
             mensaje TEXT
         )
     """)
+
+with db() as con:
+    columnas = [r["name"] for r in con.execute("PRAGMA table_info(publicaciones)")]
+    if "imagen" not in columnas:
+        con.execute("ALTER TABLE publicaciones ADD COLUMN imagen TEXT")
+
+os.makedirs("static/uploads", exist_ok=True)
 
 HTML = """
 <!DOCTYPE html>
@@ -134,8 +143,9 @@ main{display:block;margin:12px auto;padding:0 9px}
 
 <div class="card">
 <h2>¿Qué quieres compartir?</h2>
-<form method="POST" action="/publicar">
-<textarea name="mensaje" placeholder="¿Qué está pasando en el mundo cofrade?" required></textarea>
+<form method="POST" action="/publicar" enctype="multipart/form-data">
+<textarea name="mensaje" placeholder="¿Qué está pasando en el mundo cofrade?"></textarea>
+<input type="file" name="imagen" accept="image/*">
 <button type="submit">Publicar</button>
 </form>
 </div>
@@ -166,6 +176,9 @@ main{display:block;margin:12px auto;padding:0 9px}
 </div>
 </div>
 <p>{{p['mensaje']}}</p>
+{% if p['imagen'] %}
+<img src="{{ url_for('static', filename='uploads/' + p['imagen']) }}" style="width:100%;max-height:500px;object-fit:contain;border-radius:12px">
+{% endif %}
 <div class="actions">
 <span>♡ Me gusta</span>
 <span>💬 Comentar</span>
@@ -221,6 +234,7 @@ def inicio():
                 "id": p["id"],
                 "usuario": p["usuario"],
                 "mensaje": p["mensaje"],
+                "imagen": p["imagen"],
                 "total_likes": likes,
                 "comentarios": comentarios
             })
@@ -284,13 +298,26 @@ def salir():
 def publicar():
     if not session.get("usuario"):
         return redirect("/")
-    mensaje = request.form.get("mensaje","").strip()
-    if mensaje:
+
+    mensaje = request.form.get("mensaje", "").strip()
+    archivo = request.files.get("imagen")
+    nombre_imagen = None
+
+    if archivo and archivo.filename:
+        extension = archivo.filename.rsplit(".", 1)[-1].lower()
+        if extension not in ("jpg", "jpeg", "png", "gif", "webp"):
+            return "Formato de imagen no permitido", 400
+
+        nombre_imagen = uuid4().hex + "." + extension
+        archivo.save(os.path.join("static/uploads", nombre_imagen))
+
+    if mensaje or nombre_imagen:
         with db() as con:
             con.execute(
-                "INSERT INTO publicaciones(usuario,mensaje) VALUES(?,?)",
-                (session["usuario"],mensaje)
+                "INSERT INTO publicaciones(usuario,mensaje,imagen) VALUES(?,?,?)",
+                (session["usuario"], mensaje, nombre_imagen)
             )
+
     return redirect("/")
 
 @app.route("/like/<int:pid>", methods=["POST"])
