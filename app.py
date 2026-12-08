@@ -407,7 +407,23 @@ main{display:block;margin:12px auto;padding:0 9px}
     .estado-texto.estado-offline{color:#aaa}
     .estado-texto.estado-offline .punto-mini{background:#92909a}
 
-    </style>
+
+.anuncio-libro-central,.anuncio-libro-lateral{
+background:linear-gradient(135deg,#21152c,#39213e);
+border:1px solid #d6b36a;border-radius:14px;
+padding:18px;color:#fff;margin:16px 0;
+}
+.anuncio-libro-central{text-align:center}
+.anuncio-libro-central h2,.anuncio-libro-lateral h3,
+.anuncio-libro-lateral h4{color:#e5c477}
+.anuncio-libro-lateral p,.anuncio-libro-central p{line-height:1.5}
+.comprar-libro{
+display:inline-block;background:#d6b36a;color:#21182c!important;
+padding:11px 16px;border-radius:9px;font-weight:bold;
+text-decoration:none;margin-top:8px;
+}
+
+</style>
 </head>
 <body>
 <header>
@@ -431,6 +447,13 @@ main{display:block;margin:12px auto;padding:0 9px}
 <a href="/#comunidad">⛪ Hermandades</a>
 <a href="/#comunidad">🎺 Bandas</a>
 <a href="/#comunidad">👥 Comunidad</a>
+
+<div class="anuncio-libro-lateral">
+<h3>📖 LIBRO COFRADE</h3>
+<h4>EL SONIDO QUE CAMBIÓ UNA VIDA</h4>
+<p>Una historia de pasión, esfuerzo y música cofrade.</p>
+<a class="comprar-libro" href="https://link.amazon/B09KRSPJT" target="_blank" rel="noopener">COMPRAR EN AMAZON</a>
+</div>
 </div>
 </aside>
 
@@ -462,6 +485,13 @@ main{display:block;margin:12px auto;padding:0 9px}
 <button type="submit">Publicar</button>
 </form>
 </div>
+<div class="card anuncio-libro-central">
+<span>📖 RECOMENDACIÓN COFRADE</span>
+<h2>EL SONIDO QUE CAMBIÓ UNA VIDA</h2>
+<p>Una historia de pasión, esfuerzo y música cofrade.</p>
+<a class="comprar-libro" href="https://link.amazon/B09KRSPJT" target="_blank" rel="noopener">COMPRAR EN AMAZON</a>
+</div>
+
 {% else %}
 <div class="card welcome">
 <h2>Bienvenido a COFRADES</h2>
