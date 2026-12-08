@@ -156,6 +156,74 @@ main{display:block;margin:12px auto;padding:0 9px}
 .sidebar a{padding:10px;font-size:13px}
 .card{padding:15px}
 }
+
+/* ESTILO COFRADE PUBLICACIONES */
+.actions {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:9px;
+    margin-top:16px;
+    padding-top:13px;
+    border-top:1px solid rgba(214,179,106,.22);
+}
+.actions form {
+    margin:0;
+}
+.actions button {
+    background:#30233d;
+    color:#e5c477;
+    border:1px solid rgba(214,179,106,.38);
+    border-radius:20px;
+    padding:8px 13px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    transition:background .2s, transform .2s;
+}
+.actions button:hover {
+    background:#49354e;
+    transform:translateY(-1px);
+}
+.actions form[action^="/comentar/"] {
+    flex:1 1 100%;
+    display:flex;
+    align-items:stretch;
+    gap:9px;
+    margin-top:5px;
+}
+.actions form[action^="/comentar/"] textarea {
+    flex:1;
+    min-width:0;
+    min-height:78px;
+    padding:12px;
+    border:1px solid #594563;
+    border-radius:12px;
+    background:#17121f;
+    color:#fff;
+    font:14px Arial,sans-serif;
+    resize:vertical;
+    box-sizing:border-box;
+}
+.actions form[action^="/comentar/"] textarea:focus {
+    outline:none;
+    border-color:#d6b36a;
+}
+.actions form[action^="/comentar/"] button {
+    align-self:flex-end;
+    white-space:nowrap;
+    background:#d6b36a;
+    color:#21182c;
+    border:0;
+    border-radius:10px;
+}
+@media(max-width:480px) {
+    .actions {gap:6px}
+    .actions button {padding:8px 10px;font-size:12px}
+    .actions form[action^="/comentar/"] {flex-wrap:wrap}
+    .actions form[action^="/comentar/"] textarea {flex-basis:100%}
+}
+
 </style>
 </head>
 <body>
@@ -233,7 +301,7 @@ main{display:block;margin:12px auto;padding:0 9px}
 <button type="submit">❤️ Me gusta ({{p['total_likes']}})</button>
 </form>
 <form method="POST" action="/comentar/{{p['id']}}">
-<input name="mensaje" placeholder="Escribe un comentario..." required>
+<textarea name="mensaje" rows="3" placeholder="Escribe tu comentario cofrade..." required></textarea>
 <button type="submit">💬 Comentar</button>
 </form>
 <button type="button"
