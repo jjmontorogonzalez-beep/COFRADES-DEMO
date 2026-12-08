@@ -101,6 +101,27 @@ with db() as con:
         ON mensajes_privados(remitente, destinatario, id)
     """)
 
+
+with db() as con:
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS presencia_usuarios (
+            usuario TEXT PRIMARY KEY,
+            ultima_actividad TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    """)
+
+@app.before_request
+def actualizar_presencia():
+    usuario = session.get("usuario")
+    if usuario:
+        with db() as con:
+            con.execute("""
+                INSERT INTO presencia_usuarios (usuario, ultima_actividad)
+                VALUES (?, NOW())
+                ON CONFLICT (usuario)
+                DO UPDATE SET ultima_actividad=NOW()
+            """)
+
 HTML = """
 <!DOCTYPE html>
 <html lang="es">
@@ -132,6 +153,13 @@ button:hover{background:#8b5a8c}
 .post p{font-size:16px;line-height:1.6;white-space:pre-wrap}
 .post-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .avatar{width:43px;height:43px;border-radius:50%;background:#49334f;display:flex;align-items:center;justify-content:center;font-size:22px;border:1px solid #c09a55}
+.avatar-wrap{position:relative;width:43px;height:43px;flex:0 0 43px}
+.avatar{overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.estado{position:absolute;width:12px;height:12px;right:0;bottom:0;border:2px solid #211a29;border-radius:50%}
+.estado.online{background:#35ed79;box-shadow:0 0 5px #35ed79,0 0 12px #35ed79}
+.estado.offline{background:#777}
+
 .actions{border-top:1px solid #49344f;padding-top:13px;display:flex;justify-content:space-around;color:#d4bd9b;font-weight:bold}
 .actions span{padding:6px}
 .welcome{background:linear-gradient(135deg,#301b3b,#17111e);color:white;border:1px solid #b18a45}
@@ -370,7 +398,14 @@ main{display:block;margin:12px auto;padding:0 9px}
 {% for p in publicaciones %}
 <div class="card post" id="publicacion-{{p['id']}}">
 <div class="post-head">
+<div class="avatar-wrap">
+{% if p['foto_perfil'] %}
+<div class="avatar"><img src="{{ url_for('static', filename='uploads/' + p['foto_perfil']) }}"></div>
+{% else %}
 <div class="avatar">👤</div>
+{% endif %}
+<span class="estado {{ 'online' if p['conectado'] else 'offline' }}"></span>
+</div>
 <div>
 <strong><a href="/usuario/{{ p['usuario'] }}" style="color:#d6b36a;text-decoration:none">{{p['usuario']}}</a></strong>
 <div class="muted">En la comunidad COFRADES</div>
@@ -446,9 +481,21 @@ def inicio():
                 (p["id"],)
             ).fetchall()
 
+            perfil = con.execute(
+                "SELECT foto_perfil FROM usuarios WHERE nombre=?",
+                (p["usuario"],)
+            ).fetchone()
+            estado = con.execute(
+                """SELECT (ultima_actividad > NOW() - INTERVAL '90 seconds') AS conectado
+                   FROM presencia_usuarios WHERE usuario=?""",
+                (p["usuario"],)
+            ).fetchone()
+
             publicaciones.append({
                 "id": p["id"],
                 "usuario": p["usuario"],
+                "foto_perfil": perfil["foto_perfil"] if perfil else None,
+                "conectado": bool(estado["conectado"]) if estado else False,
                 "mensaje": p["mensaje"],
                 "imagen": p["imagen"],
                 "fecha": p["fecha"],
@@ -523,6 +570,10 @@ def login():
 
 @app.route("/salir")
 def salir():
+    usuario = session.get("usuario")
+    if usuario:
+        with db() as con:
+            con.execute("DELETE FROM presencia_usuarios WHERE usuario=?", (usuario,))
     session.clear()
     return redirect("/")
 
