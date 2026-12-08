@@ -844,12 +844,31 @@ def editar_perfil():
     return redirect("/perfil")
 
 
+
+def pueden_chatear(con, usuario1, usuario2):
+    if usuario1 == usuario2:
+        return False
+
+    a = con.execute("""
+        SELECT id FROM seguimientos
+        WHERE seguidor=? AND seguido=?
+    """, (usuario1, usuario2)).fetchone()
+
+    b = con.execute("""
+        SELECT id FROM seguimientos
+        WHERE seguidor=? AND seguido=?
+    """, (usuario2, usuario1)).fetchone()
+
+    return bool(a and b)
+
+
 @app.route("/chat")
 def lista_chat():
     if not session.get("usuario"):
         return redirect("/")
 
     actual = session["usuario"]
+
     with db() as con:
         conversaciones = con.execute("""
             SELECT u.nombre,
@@ -862,13 +881,16 @@ def lista_chat():
                     OR (m.remitente=u.nombre AND m.destinatario=?)
                  ORDER BY m.id DESC LIMIT 1) AS fecha
             FROM usuarios u
-            WHERE u.nombre IN (
-                SELECT CASE WHEN remitente=? THEN destinatario
-                            ELSE remitente END
-                FROM mensajes_privados
-                WHERE remitente=? OR destinatario=?
-            )
-            ORDER BY fecha DESC
+            WHERE u.nombre<>?
+              AND EXISTS (
+                SELECT 1 FROM seguimientos
+                WHERE seguidor=? AND seguido=u.nombre
+              )
+              AND EXISTS (
+                SELECT 1 FROM seguimientos
+                WHERE seguidor=u.nombre AND seguido=?
+              )
+            ORDER BY fecha DESC NULLS LAST, u.nombre
         """, (actual, actual, actual, actual,
               actual, actual, actual)).fetchall()
 
@@ -882,23 +904,18 @@ def lista_chat():
     .caja{max-width:650px;margin:auto;background:#21182c;padding:20px;border-radius:15px}
     h1{color:#d6b36a}
     .conversa{display:block;background:#30233d;padding:15px;margin:12px 0;border-radius:10px;color:white;text-decoration:none}
-    .boton{background:#d6b36a;color:#17111d;padding:12px;border:0;border-radius:8px;text-decoration:none;cursor:pointer}
-    input{padding:12px;width:90%;margin:10px 0;border-radius:8px}
+    .boton{background:#d6b36a;color:#17111d;padding:12px;border:0;border-radius:8px;text-decoration:none}
     </style></head><body><div class="caja">
-    <h1>💬 Mensajes COFRADES</h1>
-    <h3>Iniciar conversación</h3>
-    <form method="GET" action="/chat/nuevo">
-    <input name="nombre" placeholder="Nombre del usuario" required>
-    <button class="boton">Abrir chat</button>
-    </form>
-    <h2>Mis conversaciones</h2>
+    <h1>💬 Chat COFRADES</h1>
+    <p>Solo puedes conversar con usuarios que os seguís mutuamente.</p>
+    <h2>Usuarios disponibles</h2>
     {% for c in conversaciones %}
     <a class="conversa" href="/chat/{{ c['nombre'] }}">
     <strong>{{ c['nombre'] }}</strong><br>
-    {{ c['ultimo'] or 'Conversación' }}
+    {{ c['ultimo'] or 'Iniciar conversación' }}
     </a>
     {% else %}
-    <p>Aún no tienes conversaciones.</p>
+    <p>No tienes usuarios con seguimiento mutuo todavía.</p>
     {% endfor %}
     <a href="/" class="boton">Volver al inicio</a>
     </div></body></html>
@@ -909,15 +926,19 @@ def lista_chat():
 def nuevo_chat():
     if not session.get("usuario"):
         return redirect("/")
+
     nombre = request.args.get("nombre", "").strip()
-    if not nombre or nombre == session["usuario"]:
-        return redirect("/chat")
+    actual = session["usuario"]
+
     with db() as con:
         existe = con.execute(
-            "SELECT nombre FROM usuarios WHERE nombre=?", (nombre,)
+            "SELECT nombre FROM usuarios WHERE nombre=?",
+            (nombre,)
         ).fetchone()
-    if not existe:
-        return "Usuario no encontrado", 404
+
+        if not existe or not pueden_chatear(con, actual, nombre):
+            return "Para chatear, ambos usuarios debéis seguiros mutuamente.", 403
+
     return redirect("/chat/" + nombre)
 
 
@@ -927,24 +948,30 @@ def conversacion(nombre):
         return redirect("/")
 
     actual = session["usuario"]
+
     if nombre == actual:
         return redirect("/chat")
 
     with db() as con:
         existe = con.execute(
-            "SELECT nombre FROM usuarios WHERE nombre=?", (nombre,)
+            "SELECT nombre FROM usuarios WHERE nombre=?",
+            (nombre,)
         ).fetchone()
-        if not existe:
-            return "Usuario no encontrado", 404
+
+        if not existe or not pueden_chatear(con, actual, nombre):
+            return "Acceso denegado: necesitáis seguiros mutuamente para utilizar el chat.", 403
 
         if request.method == "POST":
             mensaje = request.form.get("mensaje", "").strip()
+
             if mensaje and len(mensaje) <= 2000:
                 con.execute("""
                     INSERT INTO mensajes_privados
                     (remitente, destinatario, mensaje)
                     VALUES (?, ?, ?)
                 """, (actual, nombre, mensaje))
+
+                return redirect("/chat/" + nombre)
 
         mensajes = con.execute("""
             SELECT remitente, destinatario, mensaje, fecha
@@ -958,7 +985,7 @@ def conversacion(nombre):
     <!DOCTYPE html><html lang="es"><head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Chat con {{ nombre }}</title>
+    <title>Chat COFRADES</title>
     <style>
     body{background:#100d18;color:white;font-family:Arial;padding:12px}
     .caja{max-width:700px;margin:auto;background:#21182c;padding:16px;border-radius:15px}
@@ -969,10 +996,9 @@ def conversacion(nombre):
     button{background:#d6b36a;color:#17111d;border:0;padding:12px 20px;border-radius:8px}
     a{color:#d6b36a}
     </style></head><body><div class="caja">
-    <h2>💬 Chat con {{ nombre }}</h2>
-    <div>
+    <h2>💬 {{ nombre }}</h2>
     {% for m in mensajes %}
-    <div class="mensaje {% if m['remitente'] == actual %}mio{% endif %}">
+    <div class="mensaje {% if m['remitente']==actual %}mio{% endif %}">
     <strong>{{ m['remitente'] }}</strong>
     <p>{{ m['mensaje'] }}</p>
     <small>{{ m['fecha'] }}</small>
@@ -980,10 +1006,9 @@ def conversacion(nombre):
     {% else %}
     <p>Comienza vuestra conversación.</p>
     {% endfor %}
-    </div>
     <form method="POST">
     <textarea name="mensaje" maxlength="2000" placeholder="Escribe tu mensaje..." required></textarea>
-    <p><button type="submit">Enviar mensaje ➤</button></p>
+    <p><button type="submit">Enviar ➤</button></p>
     </form>
     <a href="/chat">Volver a conversaciones</a>
     </div></body></html>
