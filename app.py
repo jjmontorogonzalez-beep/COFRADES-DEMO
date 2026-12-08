@@ -203,7 +203,7 @@ main{display:block;margin:12px auto;padding:0 9px}
 <div class="post-head">
 <div class="avatar">👤</div>
 <div>
-<strong>{{p['usuario']}}</strong>
+<strong><a href="/usuario/{{ p['usuario'] }}" style="color:#d6b36a;text-decoration:none">{{p['usuario']}}</a></strong>
 <div class="muted">En la comunidad COFRADES</div>
 <small class="muted">{{p["fecha"] or "Fecha no disponible"}}</small>
 </div>
@@ -487,7 +487,11 @@ def perfil():
     {% if usuario['foto_perfil'] %}<img class="foto" src="{{ url_for('static',filename='uploads/'+usuario['foto_perfil']) }}">
     {% else %}<div class="foto"></div>{% endif %}
     <h1>{{ usuario['nombre'] }}</h1><p>Miembro de la comunidad COFRADES</p>
-    <div class="contador">{{ seguidores }} seguidores · {{ seguidos }} seguidos</div>
+    <div class="contador">
+<a href="/relaciones/seguidores/{{ usuario['nombre'] }}" style="color:#d6b36a">{{ seguidores }} seguidores</a>
+·
+<a href="/relaciones/seguidos/{{ usuario['nombre'] }}" style="color:#d6b36a">{{ seguidos }} seguidos</a>
+</div>
     <h2>Publicar en mi perfil</h2>
     <form method="POST" action="/publicar" enctype="multipart/form-data">
     <textarea name="mensaje" placeholder="¿Qué quieres compartir con la comunidad?"></textarea>
@@ -506,6 +510,139 @@ def perfil():
     </div>{% else %}<p>Aún no has publicado nada.</p>{% endfor %}
     </div></div></body></html>
     """, usuario=usuario, publicaciones=publicaciones, seguidores=seguidores, seguidos=seguidos)
+
+
+@app.route("/usuario/<nombre>")
+def perfil_publico(nombre):
+    if not session.get("usuario"):
+        return redirect("/")
+    with db() as con:
+        usuario = con.execute(
+            "SELECT nombre, foto_perfil, portada FROM usuarios WHERE nombre=?",
+            (nombre,)
+        ).fetchone()
+        if not usuario:
+            return redirect("/")
+        seguidores = con.execute(
+            "SELECT COUNT(*) AS total FROM seguimientos WHERE seguido=?",
+            (nombre,)
+        ).fetchone()["total"]
+        seguidos = con.execute(
+            "SELECT COUNT(*) AS total FROM seguimientos WHERE seguidor=?",
+            (nombre,)
+        ).fetchone()["total"]
+        siguiendo = con.execute(
+            "SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?",
+            (session["usuario"], nombre)
+        ).fetchone()
+        publicaciones = con.execute(
+            "SELECT * FROM publicaciones WHERE usuario=? ORDER BY fecha DESC",
+            (nombre,)
+        ).fetchall()
+
+    return render_template_string("""
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Perfil COFRADES</title>
+    <style>
+    body{background:#100d18;color:white;font-family:Arial;margin:0}
+    .contenedor{max-width:750px;margin:25px auto;background:#21182c;padding:20px;border-radius:15px}
+    h1,h2{color:#d6b36a}
+    .boton{background:#d6b36a;color:#17111d;padding:12px 20px;border:0;border-radius:8px;text-decoration:none;display:inline-block;cursor:pointer}
+    .publicacion{background:#30233d;padding:15px;margin:15px 0;border-radius:10px}
+    .foto{width:100px;height:100px;border-radius:50%;object-fit:cover}
+    a{color:#d6b36a}
+    </style>
+    </head>
+    <body>
+    <div class="contenedor">
+    {% if usuario['portada'] %}
+    <img src="{{ url_for('static',filename='uploads/'+usuario['portada']) }}" style="width:100%;height:160px;object-fit:cover;border-radius:10px">
+    {% endif %}
+    {% if usuario['foto_perfil'] %}
+    <p><img class="foto" src="{{ url_for('static',filename='uploads/'+usuario['foto_perfil']) }}"></p>
+    {% endif %}
+    <h1>{{ usuario['nombre'] }}</h1>
+    <p>{{ seguidores }} seguidores · {{ seguidos }} seguidos</p>
+    <p>
+    <a href="/relaciones/seguidores/{{ usuario['nombre'] }}">Ver seguidores</a> ·
+    <a href="/relaciones/seguidos/{{ usuario['nombre'] }}">Ver seguidos</a>
+    </p>
+    {% if session['usuario'] != usuario['nombre'] %}
+    <form method="POST" action="/seguir/{{ usuario['nombre'] }}">
+    {% if siguiendo %}
+    <button class="boton" type="submit">Dejar de seguir</button>
+    {% else %}
+    <button class="boton" type="submit">+ Seguir</button>
+    {% endif %}
+    </form>
+    {% else %}
+    <a class="boton" href="/perfil">Editar mi perfil</a>
+    {% endif %}
+    <h2>Publicaciones</h2>
+    {% for p in publicaciones %}
+    <div class="publicacion">
+    <p>{{ p['mensaje'] }}</p>
+    {% if p['imagen'] %}
+    <img src="{{ url_for('static',filename='uploads/'+p['imagen']) }}" style="max-width:100%">
+    {% endif %}
+    </div>
+    {% else %}
+    <p>Este usuario todavía no tiene publicaciones.</p>
+    {% endfor %}
+    <a class="boton" href="/">Volver al muro</a>
+    </div>
+    </body></html>
+    """, usuario=usuario, seguidores=seguidores,
+       seguidos=seguidos, siguiendo=siguiendo,
+       publicaciones=publicaciones)
+
+
+@app.route("/relaciones/<tipo>/<nombre>")
+def relaciones(tipo, nombre):
+    if not session.get("usuario"):
+        return redirect("/")
+    if tipo not in ("seguidores", "seguidos"):
+        return redirect("/")
+    with db() as con:
+        if tipo == "seguidores":
+            filas = con.execute(
+                "SELECT seguidor AS nombre FROM seguimientos WHERE seguido=? ORDER BY seguidor",
+                (nombre,)
+            ).fetchall()
+        else:
+            filas = con.execute(
+                "SELECT seguido AS nombre FROM seguimientos WHERE seguidor=? ORDER BY seguido",
+                (nombre,)
+            ).fetchall()
+    return render_template_string("""
+    <!DOCTYPE html>
+    <html lang="es"><head><meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>COFRADES - {{ tipo }}</title>
+    <style>
+    body{background:#100d18;color:white;font-family:Arial;padding:20px}
+    .caja{max-width:600px;margin:auto;background:#21182c;padding:20px;border-radius:15px}
+    h1{color:#d6b36a}
+    li{padding:12px;background:#30233d;margin:8px 0;border-radius:8px}
+    a{color:#d6b36a;text-decoration:none}
+    </style></head>
+    <body><div class="caja">
+    <h1>{{ tipo|capitalize }} de {{ nombre }}</h1>
+    <ul>
+    {% for fila in filas %}
+    <li><a href="/usuario/{{ fila['nombre'] }}">{{ fila['nombre'] }}</a></li>
+    {% else %}
+    <li>Todavía no hay usuarios en esta lista.</li>
+    {% endfor %}
+    </ul>
+    <a href="/usuario/{{ nombre }}">Volver al perfil</a>
+    </div></body></html>
+    """, tipo=tipo, nombre=nombre, filas=filas)
+
 
 @app.route("/editar_perfil", methods=["POST"])
 def editar_perfil():
