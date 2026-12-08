@@ -83,41 +83,42 @@ HTML = """
 <title>COFRADES | La comunidad cofrade</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f0f2f5;color:#202124;font-family:Arial,sans-serif}
-header{height:65px;background:#183153;color:white;display:flex;align-items:center;justify-content:space-between;padding:0 5%;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px #0002}
-.logo{font-size:27px;font-weight:900;color:#e5c477;letter-spacing:1px}
+body{margin:0;background:#100d16;color:#eee8f2;font-family:Georgia,Arial,sans-serif}
+header{min-height:72px;background:linear-gradient(110deg,#100b18,#281331,#100b18);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 5%;position:sticky;top:0;z-index:10;border-bottom:2px solid #b18a45;box-shadow:0 4px 18px #0009}
+.logo{font-size:29px;font-weight:900;color:#e5c477;letter-spacing:2px;text-shadow:0 2px 8px #000}
 nav{display:flex;gap:22px}
-nav a{color:white;text-decoration:none;font-weight:bold}
+nav a{color:#f3e7d0;text-decoration:none;font-weight:bold}
 nav a:hover{color:#e5c477}
 main{max-width:1250px;margin:25px auto;display:grid;grid-template-columns:245px minmax(0,650px) 260px;gap:20px;padding:0 15px}
-.card{background:white;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 1px 3px #0001}
-.sidebar a{display:block;padding:13px 10px;color:#303b49;text-decoration:none;font-weight:bold;border-radius:8px}
-.sidebar a:hover{background:#edf2f8}
-h2{font-size:20px;margin-top:0}
-h3{margin-top:0}
-input,textarea{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;margin:8px 0;font-size:16px;font-family:inherit}
+.card{background:#211a29;border:1px solid #49344f;border-radius:13px;padding:18px;margin-bottom:16px;box-shadow:0 4px 15px #0005}
+.sidebar a{display:block;padding:13px 10px;color:#eee1f0;text-decoration:none;font-weight:bold;border-radius:8px}
+.sidebar a:hover{background:#392340;color:#e5c477}
+h2{font-size:20px;margin-top:0;color:#e5c477}
+h3{margin-top:0;color:#e5c477}
+input,textarea{width:100%;padding:14px;background:#17121e;color:#fff;border:1px solid #62476a;border-radius:10px;margin:8px 0;font-size:16px;font-family:inherit}
+input:focus,textarea:focus{outline:1px solid #d5ad61}
 textarea{min-height:90px;resize:vertical}
-button{background:#2463a5;color:white;border:0;padding:12px 23px;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer}
-button:hover{background:#174879}
+button{background:linear-gradient(110deg,#704078,#382044);color:#fff;border:1px solid #c09a55;padding:12px 23px;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer}
+button:hover{background:#8b5a8c}
 .post{padding:20px}
-.post strong{font-size:16px}
+.post strong{font-size:16px;color:#f0d9a5}
 .post p{font-size:16px;line-height:1.6;white-space:pre-wrap}
 .post-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.avatar{width:43px;height:43px;border-radius:50%;background:#e8edf5;display:flex;align-items:center;justify-content:center;font-size:22px}
-.actions{border-top:1px solid #eee;padding-top:13px;display:flex;justify-content:space-around;color:#657386;font-weight:bold}
+.avatar{width:43px;height:43px;border-radius:50%;background:#49334f;display:flex;align-items:center;justify-content:center;font-size:22px;border:1px solid #c09a55}
+.actions{border-top:1px solid #49344f;padding-top:13px;display:flex;justify-content:space-around;color:#d4bd9b;font-weight:bold}
 .actions span{padding:6px}
-.welcome{background:#183153;color:white}
+.welcome{background:linear-gradient(135deg,#301b3b,#17111e);color:white;border:1px solid #b18a45}
 .welcome h2{color:#e5c477}
-.gold{color:#b18a42}
-.muted{color:#758195;font-size:13px}
-.right-title{font-size:15px;color:#526174}
-footer{text-align:center;color:#8490a0;padding:25px;font-size:13px}
+.gold{color:#d8b66d}
+.muted{color:#b7a9bd;font-size:13px}
+.right-title{font-size:15px;color:#e5c477}
+footer{text-align:center;color:#a99aaf;padding:25px;font-size:13px;border-top:1px solid #49344f}
 @media(max-width:950px){
 main{grid-template-columns:210px minmax(0,650px)}
 .rightbar{display:none}
 }
 @media(max-width:650px){
-header{padding:0 13px;height:58px}
+header{padding:0 13px;height:62px}
 .logo{font-size:21px}
 nav{gap:12px}
 nav a{font-size:13px}
