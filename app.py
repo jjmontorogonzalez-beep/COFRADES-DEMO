@@ -710,75 +710,199 @@ def seguir(nombre):
 def perfil():
     if not session.get("usuario"):
         return redirect("/")
+
     nombre = session["usuario"]
+
     with db() as con:
         usuario = con.execute(
             "SELECT nombre, email, foto_perfil, portada, biografia FROM usuarios WHERE nombre=?",
             (nombre,)
         ).fetchone()
+
         seguidores = con.execute(
-            "SELECT COUNT(*) AS total FROM seguimientos WHERE seguido=?", (nombre,)
+            "SELECT COUNT(*) AS total FROM seguimientos WHERE seguido=?",
+            (nombre,)
         ).fetchone()["total"]
+
         seguidos = con.execute(
-            "SELECT COUNT(*) AS total FROM seguimientos WHERE seguidor=?", (nombre,)
+            "SELECT COUNT(*) AS total FROM seguimientos WHERE seguidor=?",
+            (nombre,)
         ).fetchone()["total"]
+
         publicaciones = con.execute(
             """SELECT * FROM publicaciones
-            WHERE usuario=? OR usuario IN (
-                SELECT seguido FROM seguimientos WHERE seguidor=?
-            )
-            ORDER BY fecha DESC""",
-            (nombre, nombre)
+               WHERE usuario=? OR usuario IN (
+                   SELECT seguido FROM seguimientos WHERE seguidor=?
+                   INTERSECT
+                   SELECT seguidor FROM seguimientos WHERE seguido=?
+               )
+               ORDER BY fecha DESC""",
+            (nombre, nombre, nombre)
         ).fetchall()
+
     if not usuario:
         return redirect("/salir")
+
     return render_template_string("""
-    <!DOCTYPE html><html lang="es"><head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Mi perfil COFRADES</title>
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mi perfil | COFRADES</title>
     <style>
-    body{margin:0;background:#100d18;color:#fff;font-family:Arial}
-    .contenedor{max-width:850px;margin:20px auto;background:#21182c;border-radius:16px;overflow:hidden}
-    .portada{height:220px;background:#38264c center/cover no-repeat;
-    {% if usuario['portada'] %}background-image:url("{{ url_for('static',filename='uploads/'+usuario['portada']) }}");{% endif %}}
-    .datos,.muro{padding:20px}.foto{width:110px;height:110px;border-radius:50%;object-fit:cover;
-    border:4px solid #21182c;margin-top:-70px;background:#38264c}
-    h1,h2{color:#d6b36a}.boton{background:#d6b36a;color:#17111d;padding:11px 16px;
-    border:0;border-radius:8px;text-decoration:none;display:inline-block;cursor:pointer}
-    textarea{width:95%;min-height:75px;padding:10px;border-radius:8px}
-    .publicacion{background:#30233d;padding:15px;margin:14px 0;border-radius:10px}
-    .contador{color:#d6b36a;margin:12px 0}
-    </style></head><body><div class="contenedor">
-    <div class="portada"></div><div class="datos">
-    {% if usuario['foto_perfil'] %}<img class="foto" src="{{ url_for('static',filename='uploads/'+usuario['foto_perfil']) }}">
-    {% else %}<div class="foto"></div>{% endif %}
-    <h1>{{ usuario['nombre'] }}</h1>
-    <p>{{ usuario['biografia'] or 'Todavía no has escrito tu biografía.' }}</p>
-    <div class="contador">
-<a href="/relaciones/seguidores/{{ usuario['nombre'] }}" style="color:#d6b36a">{{ seguidores }} seguidores</a>
-·
-<a href="/relaciones/seguidos/{{ usuario['nombre'] }}" style="color:#d6b36a">{{ seguidos }} seguidos</a>
-</div>
-    <h2>Publicar en mi perfil</h2>
-    <form method="POST" action="/publicar" enctype="multipart/form-data">
-    <textarea name="mensaje" placeholder="¿Qué quieres compartir con la comunidad?"></textarea>
-    <p><input type="file" name="imagen" accept="image/*"></p>
-    <button class="boton" type="submit">Publicar</button></form>
-    <h2>Mi biografía</h2>
-    <textarea name="biografia" maxlength="500" placeholder="Cuéntale a la comunidad quién eres...">{{ usuario['biografia'] or '' }}</textarea>
-    <h2>Editar mis fotografías</h2>
-    <form method="POST" action="/editar_perfil" enctype="multipart/form-data">
-    <p>Foto de perfil</p><input type="file" name="foto_perfil" accept="image/*">
-    <p>Foto de portada</p><input type="file" name="portada" accept="image/*">
-    <p><button class="boton" type="submit">Guardar cambios</button></p></form>
-    <a class="boton" href="/">Volver al muro</a></div>
-    <div class="muro"><h2>Mis publicaciones</h2>
-    {% for p in publicaciones %}
-    <div class="publicacion"><p>{{ p['mensaje'] }}</p>
-    {% if p['imagen'] %}<img src="{{ url_for('static',filename='uploads/'+p['imagen']) }}" style="max-width:100%;border-radius:8px">{% endif %}
-    </div>{% else %}<p>Aún no has publicado nada.</p>{% endfor %}
-    </div></div></body></html>
-    """, usuario=usuario, publicaciones=publicaciones, seguidores=seguidores, seguidos=seguidos)
+    *{box-sizing:border-box}
+    body{margin:0;background:#100d18;color:#eee;font-family:Arial,sans-serif}
+    .contenedor{max-width:1050px;margin:22px auto;background:#21182c;border:1px solid #49344f;border-radius:16px;overflow:hidden}
+    .portada{height:290px;background:linear-gradient(120deg,#24152f,#60416c,#17101f);background-position:center;background-size:cover;position:relative}
+    .portada img{width:100%;height:100%;object-fit:cover}
+    .cabecera{padding:0 28px 22px;position:relative}
+    .foto{width:145px;height:145px;border-radius:50%;object-fit:cover;border:6px solid #21182c;background:#38264c;margin-top:-72px;position:relative}
+    .sin-foto{display:flex;align-items:center;justify-content:center;font-size:48px;color:#d6b36a}
+    .nombre{font-size:30px;color:#f2d18a;margin:8px 0}
+    .bio{font-size:15px;line-height:1.6;color:#eee;margin:8px 0;max-width:700px;white-space:pre-wrap}
+    .bio-corta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .ver-mas{background:none;border:0;color:#c39bfa;cursor:pointer;font-weight:bold;padding:5px 0}
+    .estadisticas{display:flex;gap:25px;flex-wrap:wrap;margin:15px 0;color:#d6b36a}
+    .estadisticas a{color:#d6b36a;text-decoration:none}
+    .acciones{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+    .boton{background:#d6b36a;color:#17111d;padding:11px 17px;border:0;border-radius:8px;text-decoration:none;font-weight:bold;cursor:pointer}
+    .secundario{background:#392942;color:#f4e7ff}
+    .pestanas{display:flex;gap:0;overflow-x:auto;border-top:1px solid #49344f;border-bottom:1px solid #49344f;padding:0 18px}
+    .pestanas a{padding:17px 15px;color:#ddd;text-decoration:none;white-space:nowrap}
+    .pestanas a:first-child{color:#d6b36a;border-bottom:3px solid #d6b36a}
+    .contenido{padding:22px}
+    .columna{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.5fr);gap:20px}
+    .tarjeta{background:#2b2035;border:1px solid #49344f;border-radius:12px;padding:18px;margin-bottom:16px}
+    h2{color:#d6b36a;font-size:20px;margin-top:0}
+    textarea{width:100%;min-height:90px;padding:12px;border-radius:8px;border:1px solid #654b70;background:#17111f;color:white}
+    input[type=file]{max-width:100%;color:#ddd;margin:8px 0}
+    .publicacion{background:#30233d;padding:16px;margin:14px 0;border-radius:12px}
+    .publicacion img{max-width:100%;border-radius:9px}
+    .vacio{color:#b9aabe}
+    @media(max-width:700px){
+      .contenedor{margin:0;border-radius:0}
+      .portada{height:190px}
+      .cabecera{padding:0 17px 18px}
+      .foto{width:115px;height:115px;margin-top:-58px}
+      .nombre{font-size:25px}
+      .contenido{padding:13px}
+      .columna{grid-template-columns:1fr}
+      .estadisticas{gap:15px}
+    }
+    </style>
+    </head>
+    <body>
+    <div class="contenedor">
+
+      <div class="portada">
+        {% if usuario['portada'] %}
+        <img src="{{ url_for('static',filename='uploads/'+usuario['portada']) }}">
+        {% endif %}
+      </div>
+
+      <div class="cabecera">
+        {% if usuario['foto_perfil'] %}
+        <img class="foto" src="{{ url_for('static',filename='uploads/'+usuario['foto_perfil']) }}">
+        {% else %}
+        <div class="foto sin-foto">👤</div>
+        {% endif %}
+
+        <h1 class="nombre">{{ usuario['nombre'] }}</h1>
+
+        <div id="bio" class="bio bio-corta">{{ usuario['biografia'] or 'Todavía no has escrito tu biografía.' }}</div>
+        {% if usuario['biografia'] and usuario['biografia']|length > 100 %}
+        <button class="ver-mas" onclick="document.getElementById('bio').classList.toggle('bio-corta');this.textContent=this.textContent==='Ver más'?'Ver menos':'Ver más'">Ver más</button>
+        {% endif %}
+
+        <div class="estadisticas">
+          <span><strong>{{ publicaciones|length }}</strong> publicaciones</span>
+          <a href="/relaciones/seguidores/{{ usuario['nombre'] }}"><strong>{{ seguidores }}</strong> seguidores</a>
+          <a href="/relaciones/seguidos/{{ usuario['nombre'] }}"><strong>{{ seguidos }}</strong> seguidos</a>
+        </div>
+
+        <div class="acciones">
+          <a class="boton" href="#editar">Editar perfil</a>
+          <a class="boton secundario" href="#publicaciones">Ver publicaciones</a>
+        </div>
+      </div>
+
+      <nav class="pestanas">
+        <a href="#publicaciones">Publicaciones</a>
+        <a href="#informacion">Información</a>
+        <a href="#amigos">Amigos</a>
+        <a href="#fotos">Fotos</a>
+        <a href="#videos">Vídeos</a>
+        <a href="#mas">Más</a>
+      </nav>
+
+      <div class="contenido">
+        <div class="columna">
+          <div>
+            <div class="tarjeta" id="informacion">
+              <h2>Información</h2>
+              <p>👤 {{ usuario['nombre'] }}</p>
+              <p>🕊️ Comunidad COFRADES</p>
+              <p class="bio">{{ usuario['biografia'] or 'Añade una biografía para presentarte.' }}</p>
+            </div>
+
+            <div class="tarjeta" id="editar">
+              <h2>Editar perfil</h2>
+              <form method="POST" action="/editar_perfil" enctype="multipart/form-data">
+                <label>Biografía</label>
+                <textarea name="biografia" maxlength="500" placeholder="Cuéntale a la comunidad quién eres...">{{ usuario['biografia'] or '' }}</textarea>
+                <p>Foto de perfil</p>
+                <input type="file" name="foto_perfil" accept="image/*">
+                <p>Foto de portada</p>
+                <input type="file" name="portada" accept="image/*">
+                <p><button class="boton" type="submit">Guardar cambios</button></p>
+              </form>
+            </div>
+
+            <div class="tarjeta" id="amigos">
+              <h2>Amigos y seguidores</h2>
+              <p><a href="/relaciones/seguidores/{{ usuario['nombre'] }}">Ver seguidores</a></p>
+              <p><a href="/relaciones/seguidos/{{ usuario['nombre'] }}">Ver seguidos</a></p>
+            </div>
+          </div>
+
+          <div>
+            <div class="tarjeta">
+              <h2>¿Qué quieres compartir?</h2>
+              <form method="POST" action="/publicar" enctype="multipart/form-data">
+                <textarea name="mensaje" placeholder="¿Qué está pasando en el mundo cofrade?"></textarea>
+                <p><input type="file" name="imagen" accept="image/*"></p>
+                <button class="boton" type="submit">Publicar</button>
+              </form>
+            </div>
+
+            <div id="publicaciones">
+              <h2>Publicaciones</h2>
+              {% for p in publicaciones %}
+              {% if p['usuario'] == usuario['nombre'] %}
+              <div class="publicacion">
+                <strong>{{ p['usuario'] }}</strong>
+                <p>{{ p['mensaje'] }}</p>
+                {% if p['imagen'] %}
+                <img src="{{ url_for('static',filename='uploads/'+p['imagen']) }}">
+                {% endif %}
+              </div>
+              {% endif %}
+              {% else %}
+              <p class="vacio">Todavía no hay publicaciones.</p>
+              {% endfor %}
+            </div>
+            <div id="fotos"></div>
+            <div id="videos"></div>
+            <div id="mas"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </body>
+    </html>
+    """, usuario=usuario, publicaciones=publicaciones,
+         seguidores=seguidores, seguidos=seguidos)
 
 
 @app.route("/usuario/<nombre>")
