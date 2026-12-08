@@ -120,7 +120,7 @@ def actualizar_presencia():
                 VALUES (?, NOW())
                 ON CONFLICT (usuario)
                 DO UPDATE SET ultima_actividad=NOW()
-            """)
+            """, (usuario,))
 
 HTML = """
 <!DOCTYPE html>
