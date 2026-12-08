@@ -2,6 +2,8 @@ from flask import Flask, request, redirect, session, render_template_string
 from werkzeug.security import generate_password_hash, check_password_hash
 from uuid import uuid4
 import os
+import cloudinary
+import cloudinary.uploader
 import psycopg
 from psycopg.rows import dict_row
 
@@ -74,6 +76,28 @@ with db() as con:
     """)
 
 os.makedirs("static/uploads", exist_ok=True)
+
+def guardar_en_cloudinary(archivo):
+    if not archivo or not archivo.filename:
+        return None
+    resultado = cloudinary.uploader.upload(
+        archivo,
+        folder="cofrades",
+        resource_type="image"
+    )
+    return resultado["secure_url"]
+
+
+def imagen_url(valor):
+    if not valor:
+        return ""
+    if valor.startswith(("https://", "http://")):
+        return valor
+    return url_for("static", filename="uploads/" + valor)
+
+
+app.jinja_env.globals["imagen_url"] = imagen_url
+
 
 with db() as con:
     con.execute("""
@@ -382,7 +406,7 @@ main{display:block;margin:12px auto;padding:0 9px}
 </div>
 <div class="welcome-photo-wrap">
 {% if foto_usuario %}
-<img class="welcome-photo" src="{{ url_for('static', filename='uploads/' + foto_usuario) }}">
+<img class="welcome-photo" src="{{ imagen_url(foto_usuario) }}">
 {% else %}
 <div class="welcome-placeholder">👤</div>
 {% endif %}
@@ -421,7 +445,7 @@ main{display:block;margin:12px auto;padding:0 9px}
 <div class="post-head">
 <div class="avatar-wrap">
 {% if p['foto_perfil'] %}
-<div class="avatar"><img src="{{ url_for('static', filename='uploads/' + p['foto_perfil']) }}"></div>
+<div class="avatar"><img src="{{ imagen_url(p['foto_perfil']) }}"></div>
 {% else %}
 <div class="avatar">👤</div>
 {% endif %}
@@ -435,7 +459,7 @@ main{display:block;margin:12px auto;padding:0 9px}
 </div>
 <p>{{p['mensaje']}}</p>
 {% if p['imagen'] %}
-<img src="{{ url_for('static', filename='uploads/' + p['imagen']) }}" style="width:100%;max-height:500px;object-fit:contain;border-radius:12px">
+<img src="{{ imagen_url(p['imagen']) }}" style="width:100%;max-height:500px;object-fit:contain;border-radius:12px">
 {% endif %}
 <div class="actions">
 <form method="POST" action="/like/{{p['id']}}">
@@ -569,9 +593,7 @@ def registro():
             extension = archivo.filename.rsplit(".", 1)[-1].lower()
             if extension not in ("jpg", "jpeg", "png", "gif", "webp"):
                 raise ValueError("Formato de imagen no permitido")
-            nombre_archivo = uuid4().hex + "." + extension
-            archivo.save(os.path.join("static/uploads", nombre_archivo))
-            return nombre_archivo
+            return guardar_en_cloudinary(archivo)
 
         if len(password) < 8:
             return "Contraseña de al menos 8 caracteres. <a href='/registro'>Volver</a>"
@@ -635,8 +657,7 @@ def publicar():
         if extension not in ("jpg", "jpeg", "png", "gif", "webp"):
             return "Formato de imagen no permitido", 400
 
-        nombre_imagen = uuid4().hex + "." + extension
-        archivo.save(os.path.join("static/uploads", nombre_imagen))
+        nombre_imagen = guardar_en_cloudinary(archivo)
 
     if mensaje or nombre_imagen:
         with db() as con:
@@ -797,13 +818,13 @@ def perfil():
 
       <div class="portada">
         {% if usuario['portada'] %}
-        <img src="{{ url_for('static',filename='uploads/'+usuario['portada']) }}">
+        <img src="{{ imagen_url(usuario['portada']) }}">
         {% endif %}
       </div>
 
       <div class="cabecera">
         {% if usuario['foto_perfil'] %}
-        <img class="foto" src="{{ url_for('static',filename='uploads/'+usuario['foto_perfil']) }}">
+        <img class="foto" src="{{ imagen_url(usuario['foto_perfil']) }}">
         {% else %}
         <div class="foto sin-foto">👤</div>
         {% endif %}
@@ -884,7 +905,7 @@ def perfil():
                 <strong>{{ p['usuario'] }}</strong>
                 <p>{{ p['mensaje'] }}</p>
                 {% if p['imagen'] %}
-                <img src="{{ url_for('static',filename='uploads/'+p['imagen']) }}">
+                <img src="{{ imagen_url(p['imagen']) }}">
                 {% endif %}
               </div>
               {% endif %}
@@ -975,11 +996,11 @@ def perfil_publico(nombre):
     <div class="contenedor">
 
         {% if es_mutuo and usuario['portada'] %}
-        <img src="{{ url_for('static',filename='uploads/'+usuario['portada']) }}" style="width:100%;height:160px;object-fit:cover;border-radius:10px">
+        <img src="{{ imagen_url(usuario['portada']) }}" style="width:100%;height:160px;object-fit:cover;border-radius:10px">
         {% endif %}
 
         {% if usuario['foto_perfil'] %}
-        <p><img class="foto" src="{{ url_for('static',filename='uploads/'+usuario['foto_perfil']) }}"></p>
+        <p><img class="foto" src="{{ imagen_url(usuario['foto_perfil']) }}"></p>
         {% endif %}
 
         <h1>{{ usuario['nombre'] }}</h1>
@@ -1009,7 +1030,7 @@ def perfil_publico(nombre):
             <div class="publicacion">
                 <p>{{ p['mensaje'] }}</p>
                 {% if p['imagen'] %}
-                <img src="{{ url_for('static',filename='uploads/'+p['imagen']) }}" style="max-width:100%">
+                <img src="{{ imagen_url(p['imagen']) }}" style="max-width:100%">
                 {% endif %}
             </div>
             {% else %}
@@ -1101,8 +1122,7 @@ def editar_perfil():
             if extension not in ("jpg", "jpeg", "png", "gif", "webp"):
                 return "Formato de imagen no permitido", 400
 
-            nombre = uuid4().hex + "." + extension
-            archivo.save(os.path.join("static/uploads", nombre))
+            nombre = guardar_en_cloudinary(archivo)
             cambios[campo] = nombre
 
     if cambios or biografia is not None:
