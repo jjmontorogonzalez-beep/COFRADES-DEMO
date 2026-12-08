@@ -370,7 +370,12 @@ main{display:block;margin:12px auto;padding:0 9px}
     .actions button {font-size:12px}
 }
 
-</style>
+
+    .punto-online.desconectado{background:#92909a;box-shadow:none}
+    .estado-texto.estado-offline{color:#aaa}
+    .estado-texto.estado-offline .punto-mini{background:#92909a}
+
+    </style>
 </head>
 <body>
 <header>
@@ -501,6 +506,25 @@ onclick="navigator.share ? navigator.share({title:'COFRADES',url:this.dataset.ur
 </aside>
 </main>
 <footer>COFRADES © 2026 · La comunidad de la Semana Santa</footer>
+
+    <script>
+    function previsualizar(input, imagenId, nombreId) {
+      const archivo = input.files && input.files[0];
+      const imagen = document.getElementById(imagenId);
+      const nombre = document.getElementById(nombreId);
+      if (!archivo) return;
+      if (!archivo.type.startsWith('image/')) {
+        nombre.textContent = 'Selecciona un archivo de imagen válido';
+        input.value = '';
+        imagen.style.display = 'none';
+        return;
+      }
+      nombre.textContent = archivo.name;
+      imagen.src = URL.createObjectURL(archivo);
+      imagen.style.display = 'block';
+    }
+    </script>
+
 </body>
 </html>
 """
@@ -740,6 +764,13 @@ def perfil():
             (nombre,)
         ).fetchone()
 
+        presencia = con.execute(
+            """SELECT (ultima_actividad > NOW() - INTERVAL '90 seconds') AS conectado
+               FROM presencia_usuarios WHERE usuario=?""",
+            (nombre,)
+        ).fetchone()
+        conectado = bool(presencia["conectado"]) if presencia else False
+
         seguidores = con.execute(
             "SELECT COUNT(*) AS total FROM seguimientos WHERE seguido=?",
             (nombre,)
@@ -778,6 +809,14 @@ def perfil():
     .portada{height:290px;background:linear-gradient(120deg,#24152f,#60416c,#17101f);background-position:center;background-size:cover;position:relative}
     .portada img{width:100%;height:100%;object-fit:cover}
     .cabecera{padding:0 28px 22px;position:relative}
+
+    .foto-con-estado{position:relative;display:inline-block;margin-top:-72px}
+    .foto-con-estado .foto{display:block;margin-top:0}
+    .punto-online{position:absolute;right:9px;bottom:10px;width:23px;height:23px;background:#22c55e;border:4px solid #21182c;border-radius:50%;box-shadow:0 0 10px #22c55e}
+    .estado-texto{display:inline-flex;align-items:center;gap:7px;color:#70e49b;font-size:13px;font-weight:bold;margin-left:10px}
+    .estado-texto .punto-mini{width:9px;height:9px;background:#22c55e;border-radius:50%}
+    @media(max-width:700px){.foto-con-estado{margin-top:-58px}}
+
     .foto{width:145px;height:145px;border-radius:50%;object-fit:cover;border:6px solid #21182c;background:#38264c;margin-top:-72px;position:relative}
     .sin-foto{display:flex;align-items:center;justify-content:center;font-size:48px;color:#d6b36a}
     .nombre{font-size:30px;color:#f2d18a;margin:8px 0}
@@ -797,7 +836,26 @@ def perfil():
     .tarjeta{background:#2b2035;border:1px solid #49344f;border-radius:12px;padding:18px;margin-bottom:16px}
     h2{color:#d6b36a;font-size:20px;margin-top:0}
     textarea{width:100%;min-height:90px;padding:12px;border-radius:8px;border:1px solid #654b70;background:#17111f;color:white}
+
+    .selector-foto{display:flex;flex-direction:column;gap:9px;margin:15px 0}
+    .boton-archivo{display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 16px;border:1px solid #d6b36a;border-radius:12px;background:linear-gradient(135deg,#d6b36a,#f0d99c);color:#21182c;font-weight:bold;cursor:pointer;text-align:center;transition:.2s}
+    .boton-archivo:hover{transform:translateY(-2px);filter:brightness(1.08)}
+    .boton-archivo.portada-btn{background:linear-gradient(135deg,#493252,#704c80);border-color:#9471a5;color:#fff}
+    .archivo-oculto{display:none}
+    .nombre-archivo{font-size:13px;color:#cbbbd5;overflow-wrap:anywhere}
+    .vista-previa{display:none;max-width:100%;max-height:180px;object-fit:contain;border-radius:12px;border:1px solid #654b70}
+
     input[type=file]{max-width:100%;color:#ddd;margin:8px 0}
+
+    .relaciones-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
+    .relacion-btn{display:flex;align-items:center;gap:12px;padding:14px 12px;border:1px solid #654b70;border-radius:13px;background:linear-gradient(145deg,#392942,#251b30);color:#f5e8ff;text-decoration:none;transition:.2s}
+    .relacion-btn:hover{border-color:#d6b36a;transform:translateY(-2px);background:#493252}
+    .relacion-icono{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#d6b36a;color:#21182c;font-size:21px}
+    .relacion-texto{display:flex;flex-direction:column;gap:4px}
+    .relacion-texto strong{font-size:14px}
+    .relacion-texto small{font-size:12px;color:#cbbbd5}
+    @media(max-width:420px){.relaciones-grid{grid-template-columns:1fr}}
+
     .publicacion{background:#30233d;padding:16px;margin:14px 0;border-radius:12px}
     .publicacion img{max-width:100%;border-radius:9px}
     .vacio{color:#b9aabe}
@@ -823,11 +881,15 @@ def perfil():
       </div>
 
       <div class="cabecera">
-        {% if usuario['foto_perfil'] %}
-        <img class="foto" src="{{ imagen_url(usuario['foto_perfil']) }}">
-        {% else %}
-        <div class="foto sin-foto">👤</div>
-        {% endif %}
+        <div class="foto-con-estado">
+          {% if usuario['foto_perfil'] %}
+          <img class="foto" src="{{ imagen_url(usuario['foto_perfil']) }}">
+          {% else %}
+          <div class="foto sin-foto">👤</div>
+          {% endif %}
+          <span class="punto-online {{ 'desconectado' if not conectado else '' }}" title="{{ 'En línea' if conectado else 'Desconectado' }}"></span>
+        </div>
+        <span class="estado-texto {{ 'estado-offline' if not conectado else '' }}"><span class="punto-mini"></span>{{ 'En línea' if conectado else 'Desconectado' }}</span>
 
         <h1 class="nombre">{{ usuario['nombre'] }}</h1>
 
@@ -872,18 +934,34 @@ def perfil():
               <form method="POST" action="/editar_perfil" enctype="multipart/form-data">
                 <label>Biografía</label>
                 <textarea name="biografia" maxlength="500" placeholder="Cuéntale a la comunidad quién eres...">{{ usuario['biografia'] or '' }}</textarea>
-                <p>Foto de perfil</p>
-                <input type="file" name="foto_perfil" accept="image/*">
-                <p>Foto de portada</p>
-                <input type="file" name="portada" accept="image/*">
+                <div class="selector-foto">
+                  <label class="boton-archivo" for="archivo-perfil">📷 Elegir foto de perfil</label>
+                  <input class="archivo-oculto" id="archivo-perfil" type="file" name="foto_perfil" accept="image/*" onchange="previsualizar(this,'previa-perfil','nombre-perfil')">
+                  <span class="nombre-archivo" id="nombre-perfil">Ninguna foto seleccionada</span>
+                  <img class="vista-previa" id="previa-perfil" alt="Vista previa de foto de perfil">
+                </div>
+                <div class="selector-foto">
+                  <label class="boton-archivo portada-btn" for="archivo-portada">🖼️ Elegir foto de portada</label>
+                  <input class="archivo-oculto" id="archivo-portada" type="file" name="portada" accept="image/*" onchange="previsualizar(this,'previa-portada','nombre-portada')">
+                  <span class="nombre-archivo" id="nombre-portada">Ninguna portada seleccionada</span>
+                  <img class="vista-previa" id="previa-portada" alt="Vista previa de portada">
+                </div>
                 <p><button class="boton" type="submit">Guardar cambios</button></p>
               </form>
             </div>
 
             <div class="tarjeta" id="amigos">
               <h2>Amigos y seguidores</h2>
-              <p><a href="/relaciones/seguidores/{{ usuario['nombre'] }}">Ver seguidores</a></p>
-              <p><a href="/relaciones/seguidos/{{ usuario['nombre'] }}">Ver seguidos</a></p>
+              <div class="relaciones-grid">
+                <a class="relacion-btn" href="/relaciones/seguidores/{{ usuario['nombre'] }}">
+                  <span class="relacion-icono">👥</span>
+                  <span class="relacion-texto"><strong>Seguidores</strong><small>{{ seguidores }} personas</small></span>
+                </a>
+                <a class="relacion-btn" href="/relaciones/seguidos/{{ usuario['nombre'] }}">
+                  <span class="relacion-icono">🤝</span>
+                  <span class="relacion-texto"><strong>Seguidos</strong><small>{{ seguidos }} personas</small></span>
+                </a>
+              </div>
             </div>
           </div>
 
