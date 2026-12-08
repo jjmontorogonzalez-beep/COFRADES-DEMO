@@ -162,6 +162,14 @@ button:hover{background:#8b5a8c}
 
 .actions{border-top:1px solid #49344f;padding-top:13px;display:flex;justify-content:space-around;color:#d4bd9b;font-weight:bold}
 .actions span{padding:6px}
+
+.welcome-content{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.welcome-text{flex:1;min-width:0}
+.welcome-photo-wrap{position:relative;width:112px;height:112px;flex:0 0 112px}
+.welcome-photo{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid #d8b66d}
+.welcome-placeholder{width:112px;height:112px;border-radius:50%;border:3px solid #d8b66d;background:#49334f;display:flex;align-items:center;justify-content:center;font-size:42px}
+.welcome-online{position:absolute;width:19px;height:19px;right:3px;bottom:5px;border-radius:50%;background:#35ed79;border:3px solid #211a29;box-shadow:0 0 7px #35ed79,0 0 15px #35ed79}
+@media(max-width:500px){.welcome-photo-wrap,.welcome-photo,.welcome-placeholder{width:88px;height:88px}.welcome-photo-wrap{flex-basis:88px}.welcome-online{width:17px;height:17px}}
 .welcome{background:linear-gradient(135deg,#301b3b,#17111e);color:white;border:1px solid #b18a45}
 .welcome h2{color:#e5c477}
 .gold{color:#d8b66d}
@@ -365,9 +373,21 @@ main{display:block;margin:12px auto;padding:0 9px}
 <section>
 {% if usuario %}
 <div class="card welcome">
+<div class="welcome-content">
+<div class="welcome-text">
 <h2>¡Bienvenido, {{usuario}}!</h2>
 <p>Este es tu espacio cofrade.</p>
 <a href="/perfil" style="color:#e5c477">Editar mi perfil →</a>
+</div>
+<div class="welcome-photo-wrap">
+{% if foto_usuario %}
+<img class="welcome-photo" src="{{ url_for('static', filename='uploads/' + foto_usuario) }}">
+{% else %}
+<div class="welcome-placeholder">👤</div>
+{% endif %}
+<span class="welcome-online"></span>
+</div>
+</div>
 </div>
 
 <div class="card">
@@ -503,9 +523,22 @@ def inicio():
                 "comentarios": comentarios
             })
 
+    usuario_actual = session.get("usuario")
+    foto_usuario = None
+
+    if usuario_actual:
+        with db() as con:
+            perfil_actual = con.execute(
+                "SELECT foto_perfil FROM usuarios WHERE nombre=?",
+                (usuario_actual,)
+            ).fetchone()
+            if perfil_actual:
+                foto_usuario = perfil_actual["foto_perfil"]
+
     return render_template_string(
         HTML,
-        usuario=session.get("usuario"),
+        usuario=usuario_actual,
+        foto_usuario=foto_usuario,
         publicaciones=publicaciones
     )
 
