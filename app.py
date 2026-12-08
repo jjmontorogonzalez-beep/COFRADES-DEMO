@@ -423,11 +423,87 @@ padding:11px 16px;border-radius:9px;font-weight:bold;
 text-decoration:none;margin-top:8px;
 }
 
+
+
+.procesion-animada{
+    position:relative;
+    flex:1;
+    min-width:100px;
+    height:88px;
+    margin:0 12px;
+    overflow:hidden;
+}
+.paso-silueta{
+    position:absolute;
+    top:2px;
+    left:-280px;
+    width:260px;
+    height:84px;
+    animation:procesion-cristo 22s linear infinite;
+}
+.paso-silueta svg{width:100%;height:100%;overflow:visible}
+@keyframes procesion-cristo{
+    from{left:-280px}
+    to{left:calc(100% + 280px)}
+}
+@media(max-width:650px){
+    .procesion-animada{height:55px;margin:0 4px;min-width:40px}
+    .paso-silueta{height:53px;width:165px;top:1px}
+    nav{gap:7px}
+}
+@media(prefers-reduced-motion:reduce){
+    .paso-silueta{animation:none;left:0}
+}
 </style>
 </head>
 <body>
 <header>
 <div class="logo">✝ COFRADES</div>
+
+<div class="procesion-animada" aria-label="Procesión de Semana Santa">
+  <div class="paso-silueta">
+    <svg viewBox="0 0 260 90" xmlns="http://www.w3.org/2000/svg">
+<g fill="#08060c" stroke="#08060c" stroke-linejoin="round" stroke-linecap="round">
+<!-- Cruz y Cristo -->
+<path d="M130 5 V48 M112 18 H148" fill="none" stroke-width="5"/>
+<circle cx="130" cy="12" r="4"/>
+<path d="M125 18 L130 22 L135 18 L140 35 L137 49 L123 49 L120 35 Z"/>
+<path d="M130 22 L130 46" fill="none" stroke="#17101d" stroke-width="2"/>
+<!-- Candelabros -->
+<path d="M35 55 L35 29 M35 42 L23 32 M35 42 L47 32
+M75 53 L75 24 M75 40 L63 29 M75 40 L87 29
+M185 53 L185 24 M185 40 L173 29 M185 40 L197 29
+M225 55 L225 29 M225 42 L213 32 M225 42 L237 32"
+fill="none" stroke-width="3"/>
+<path d="M19 30 Q23 23 27 30 Q31 23 35 30 Q39 23 43 30 Q47 23 51 30
+59 27 Q63 20 67 27 Q71 20 75 27 Q79 20 83 27 Q87 20 91 27
+169 27 Q173 20 177 27 Q181 20 185 27 Q189 20 193 27 Q197 20 201 27
+209 30 Q213 23 217 30 Q221 23 225 30 Q229 23 233 30 Q237 23 241 30"/>
+<!-- Llamas -->
+<g fill="#d6b36a" stroke="none">
+<path d="M35 23 Q29 16 35 11 Q41 17 35 23"/>
+<path d="M75 18 Q69 11 75 6 Q81 12 75 18"/>
+<path d="M185 18 Q179 11 185 6 Q191 12 185 18"/>
+<path d="M225 23 Q219 16 225 11 Q231 17 225 23"/>
+</g>
+<!-- Techo y respiraderos del paso -->
+<path d="M12 56 Q130 47 248 56 L242 64 H18 Z"/>
+<path d="M18 64 H242 L235 75 H25 Z"/>
+<path d="M25 75 H235 L228 81 H32 Z"/>
+<path d="M32 81 H228" fill="none" stroke-width="3"/>
+<!-- Adornos -->
+<path d="M38 65 V74 M55 64 V74 M72 63 V74 M89 62 V74
+M106 61 V74 M130 60 V74 M154 61 V74 M171 62 V74
+M188 63 V74 M205 64 V74 M222 65 V74" fill="none" stroke="#d6b36a" stroke-width="2"/>
+<!-- Costaleros -->
+<path d="M43 81 L39 88 M78 81 L75 88 M112 81 L111 88
+M148 81 L150 88 M182 81 L186 88 M216 81 L221 88"
+fill="none" stroke-width="4"/>
+</g>
+</svg>
+  </div>
+</div>
+
 <nav>
 <a href="/">Inicio</a>
 <a href="/perfil">Mi perfil</a>
