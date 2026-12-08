@@ -224,6 +224,91 @@ main{display:block;margin:12px auto;padding:0 9px}
     .actions form[action^="/comentar/"] textarea {flex-basis:100%}
 }
 
+
+/* DISENO COFRADE FINAL */
+.card.post {
+    background:#17121d;
+    border:1px solid rgba(214,179,106,.15);
+    border-radius:22px;
+    padding:22px;
+    box-shadow:0 8px 25px rgba(0,0,0,.18);
+}
+.post-head {margin-bottom:18px}
+.post-head strong {font-size:16px}
+.post-head .muted {color:#b9aebf}
+.actions {
+    display:grid !important;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    align-items:center;
+    gap:8px;
+    margin-top:18px;
+    padding-top:14px;
+    border-top:1px solid #493b4e;
+}
+.actions form[action^="/like/"] {
+    grid-column:1;
+    grid-row:1;
+    margin:0;
+}
+.actions .comment-trigger {
+    grid-column:2;
+    grid-row:1;
+}
+.actions > button:not(.comment-trigger) {
+    grid-column:3;
+    grid-row:1;
+}
+.actions button {
+    background:transparent;
+    border:0;
+    color:#e5c477;
+    padding:9px 3px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    white-space:nowrap;
+}
+.actions .comment-trigger {
+    display:block;
+}
+.actions form[action^="/comentar/"] {
+    grid-column:1/-1;
+    grid-row:2;
+    display:block;
+    margin:8px 0 0;
+    padding-top:14px;
+    border-top:1px solid #493b4e;
+}
+.actions form[action^="/comentar/"] textarea {
+    display:block;
+    width:100%;
+    min-height:115px;
+    box-sizing:border-box;
+    padding:15px;
+    border-radius:17px;
+    border:1px solid #493b4e;
+    background:#302638;
+    color:white;
+    font:15px Arial,sans-serif;
+    resize:vertical;
+}
+.actions form[action^="/comentar/"] textarea:focus {
+    outline:none;
+    border-color:#d6b36a;
+}
+.actions form[action^="/comentar/"] button {
+    display:block;
+    margin:10px 0 0 auto;
+    background:#e5c477;
+    color:#21182c;
+    border-radius:12px;
+    padding:12px 20px;
+}
+@media(max-width:420px) {
+    .card.post {padding:15px}
+    .actions button {font-size:12px}
+}
+
 </style>
 </head>
 <body>
@@ -298,16 +383,18 @@ main{display:block;margin:12px auto;padding:0 9px}
 {% endif %}
 <div class="actions">
 <form method="POST" action="/like/{{p['id']}}">
-<button type="submit">❤️ Me gusta ({{p['total_likes']}})</button>
+<button type="submit">♡ Me gusta ({{p['total_likes']}})</button>
 </form>
+<button type="button" class="comment-trigger"
+onclick="this.closest('.actions').querySelector('textarea').focus()">○ Comentar</button>
 <form method="POST" action="/comentar/{{p['id']}}">
-<textarea name="mensaje" rows="3" placeholder="Escribe tu comentario cofrade..." required></textarea>
-<button type="submit">💬 Comentar</button>
+<textarea name="mensaje" rows="3" placeholder="Escribe tu comentario..." required></textarea>
+<button type="submit">PUBLICAR</button>
 </form>
 <button type="button"
 data-url="{{ request.url_root }}#publicacion-{{p['id']}}"
 onclick="navigator.share ? navigator.share({title:'COFRADES',url:this.dataset.url}) : (navigator.clipboard ? navigator.clipboard.writeText(this.dataset.url).then(()=>alert('Enlace copiado')) : prompt('Copia el enlace',this.dataset.url))">
-↗ Compartir
+♧ Compartir
 </button>
 </div>
 {% for c in p['comentarios'] %}
