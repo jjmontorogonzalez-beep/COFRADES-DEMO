@@ -256,288 +256,71 @@ HTML = """
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>COFRADES | La comunidad cofrade</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#100d16;color:#eee8f2;font-family:Georgia,Arial,sans-serif}
-header{min-height:72px;background:linear-gradient(110deg,#100b18,#281331,#100b18);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 5%;position:sticky;top:0;z-index:10;border-bottom:2px solid #b18a45;box-shadow:0 4px 18px #0009}
-.logo{font-size:29px;font-weight:900;color:#e5c477;letter-spacing:2px;text-shadow:0 2px 8px #000}
-nav{display:flex;gap:22px}
-nav a{color:#f3e7d0;text-decoration:none;font-weight:bold}
-nav a:hover{color:#e5c477}
-main{max-width:1250px;margin:25px auto;display:grid;grid-template-columns:245px minmax(0,650px) 260px;gap:20px;padding:0 15px}
-.card{background:#211a29;border:1px solid #49344f;border-radius:13px;padding:18px;margin-bottom:16px;box-shadow:0 4px 15px #0005}
-.sidebar a{display:block;padding:13px 10px;color:#eee1f0;text-decoration:none;font-weight:bold;border-radius:8px}
-.sidebar a:hover{background:#392340;color:#e5c477}
-h2{font-size:20px;margin-top:0;color:#e5c477}
-h3{margin-top:0;color:#e5c477}
-input,textarea{width:100%;padding:14px;background:#17121e;color:#fff;border:1px solid #62476a;border-radius:10px;margin:8px 0;font-size:16px;font-family:inherit}
-input:focus,textarea:focus{outline:1px solid #d5ad61}
-textarea{min-height:90px;resize:vertical}
-button{background:linear-gradient(110deg,#704078,#382044);color:#fff;border:1px solid #c09a55;padding:12px 23px;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer}
-button:hover{background:#8b5a8c}
-.post{padding:20px}
-.post strong{font-size:16px;color:#f0d9a5}
-.post p{font-size:16px;line-height:1.6;white-space:pre-wrap}
+:root{--fondo:#100c18;--panel:#1b1425;--panel2:#241a31;--oro:#d6b36a;--borde:#44334e;--texto:#f5edf7}
+body{margin:0;background:var(--fondo);color:var(--texto);font-family:Arial,sans-serif}
+header{height:76px;background:#1a1125;border-bottom:1px solid var(--oro);position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:20px}
+.logo{font-size:27px;font-weight:900;color:var(--oro);letter-spacing:2px;white-space:nowrap}
+nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+nav a{color:var(--texto);text-decoration:none;font-weight:bold}
+nav a:hover,.sidebar a:hover{color:var(--oro)}
+header:has(nav) .procesion-animada{display:none}
+header form{max-width:430px;flex:1}
+header input{margin:0}
+main{width:min(1800px,100%);margin:22px auto;padding:0 16px;display:grid;grid-template-columns:220px minmax(350px,1.5fr) minmax(220px,.8fr) minmax(250px,.9fr);gap:16px;align-items:start}
+.card,.sidebar .card,.rightbar .card{background:var(--panel);border:1px solid var(--borde);border-radius:15px;padding:17px;margin-bottom:15px;box-shadow:0 5px 20px #0003}
+.sidebar{position:sticky;top:92px}
+.sidebar a{display:block;padding:12px 9px;border-radius:9px;color:var(--texto);text-decoration:none;font-weight:bold}
+h2,h3,.right-title{color:var(--oro)}
+input,textarea{width:100%;padding:12px;background:#120e1a;color:white;border:1px solid var(--borde);border-radius:10px;margin:7px 0;font-size:15px}
+button{background:linear-gradient(110deg,#704078,#382044);color:white;border:1px solid var(--oro);padding:11px 17px;border-radius:9px;font-weight:bold;cursor:pointer}
+.post{padding:20px;border-radius:17px;background:var(--panel)}
 .post-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.avatar{width:43px;height:43px;border-radius:50%;background:#49334f;display:flex;align-items:center;justify-content:center;font-size:22px;border:1px solid #c09a55}
-.avatar-wrap{position:relative;width:43px;height:43px;flex:0 0 43px}
-.avatar{overflow:hidden}
+.post p{line-height:1.55;white-space:pre-wrap}
+.avatar{width:43px;height:43px;border-radius:50%;overflow:hidden;background:#49334f;display:flex;align-items:center;justify-content:center}
 .avatar img{width:100%;height:100%;object-fit:cover}
-.estado{position:absolute;width:12px;height:12px;right:0;bottom:0;border:2px solid #211a29;border-radius:50%}
-.estado.online{background:#35ed79;box-shadow:0 0 5px #35ed79,0 0 12px #35ed79}
-.estado.offline{background:#777}
-
-.actions{border-top:1px solid #49344f;padding-top:13px;display:flex;justify-content:space-around;color:#d4bd9b;font-weight:bold}
-.actions span{padding:6px}
-
+.avatar-wrap{position:relative;width:43px;height:43px;flex:0 0 43px}
+.estado{position:absolute;width:12px;height:12px;right:0;bottom:0;border:2px solid var(--panel);border-radius:50%}
+.estado.online{background:#35ed79}.estado.offline{background:#777}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:15px;padding-top:12px;border-top:1px solid var(--borde)}
+.actions form{margin:0}
+.actions button{background:transparent;border:0;color:var(--oro);padding:8px;font-size:13px}
+.actions form[action^="/comentar/"]{flex:1 1 100%}
+.welcome{background:linear-gradient(130deg,#382044,#17111e);border-color:var(--oro)}
 .welcome-content{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.welcome-text{flex:1;min-width:0}
-.welcome-photo-wrap{position:relative;width:112px;height:112px;flex:0 0 112px}
-.welcome-photo{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid #d8b66d}
-.welcome-placeholder{width:112px;height:112px;border-radius:50%;border:3px solid #d8b66d;background:#49334f;display:flex;align-items:center;justify-content:center;font-size:42px}
-.welcome-online{position:absolute;width:19px;height:19px;right:3px;bottom:5px;border-radius:50%;background:#35ed79;border:3px solid #211a29;box-shadow:0 0 7px #35ed79,0 0 15px #35ed79}
-@media(max-width:500px){.welcome-photo-wrap,.welcome-photo,.welcome-placeholder{width:88px;height:88px}.welcome-photo-wrap{flex-basis:88px}.welcome-online{width:17px;height:17px}}
-.welcome{background:linear-gradient(135deg,#301b3b,#17111e);color:white;border:1px solid #b18a45}
-.welcome h2{color:#e5c477}
-.gold{color:#d8b66d}
+.welcome-photo-wrap,.welcome-photo,.welcome-placeholder{width:80px;height:80px;border-radius:50%}
+.welcome-photo,.welcome-placeholder{object-fit:cover;border:2px solid var(--oro)}
+.welcome-placeholder{display:flex;align-items:center;justify-content:center;background:#49334f;font-size:32px}
+.welcome-online{display:none}
 .muted{color:#b7a9bd;font-size:13px}
-.right-title{font-size:15px;color:#e5c477}
-footer{text-align:center;color:#a99aaf;padding:25px;font-size:13px;border-top:1px solid #49344f}
-@media(max-width:950px){
-main{grid-template-columns:210px minmax(0,650px)}
-.rightbar{display:none}
-}
-@media(max-width:650px){
-header{padding:0 13px;height:62px}
-.logo{font-size:21px}
-nav{gap:12px}
-nav a{font-size:13px}
-main{display:block;margin:12px auto;padding:0 9px}
-.sidebar{display:flex;overflow-x:auto;gap:5px;margin-bottom:12px}
-.sidebar .card{display:flex;padding:7px;margin-bottom:8px;white-space:nowrap}
-.sidebar h3{display:none}
-.sidebar a{padding:10px;font-size:13px}
-.card{padding:15px}
-}
-
-/* ESTILO COFRADE PUBLICACIONES */
-.actions {
-    display:flex;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:9px;
-    margin-top:16px;
-    padding-top:13px;
-    border-top:1px solid rgba(214,179,106,.22);
-}
-.actions form {
-    margin:0;
-}
-.actions button {
-    background:#30233d;
-    color:#e5c477;
-    border:1px solid rgba(214,179,106,.38);
-    border-radius:20px;
-    padding:8px 13px;
-    font-size:13px;
-    font-weight:600;
-    cursor:pointer;
-    transition:background .2s, transform .2s;
-}
-.actions button:hover {
-    background:#49354e;
-    transform:translateY(-1px);
-}
-.actions form[action^="/comentar/"] {
-    flex:1 1 100%;
-    display:flex;
-    align-items:stretch;
-    gap:9px;
-    margin-top:5px;
-}
-.actions form[action^="/comentar/"] textarea {
-    flex:1;
-    min-width:0;
-    min-height:78px;
-    padding:12px;
-    border:1px solid #594563;
-    border-radius:12px;
-    background:#17121f;
-    color:#fff;
-    font:14px Arial,sans-serif;
-    resize:vertical;
-    box-sizing:border-box;
-}
-.actions form[action^="/comentar/"] textarea:focus {
-    outline:none;
-    border-color:#d6b36a;
-}
-.actions form[action^="/comentar/"] button {
-    align-self:flex-end;
-    white-space:nowrap;
-    background:#d6b36a;
-    color:#21182c;
-    border:0;
-    border-radius:10px;
-}
-@media(max-width:480px) {
-    .actions {gap:6px}
-    .actions button {padding:8px 10px;font-size:12px}
-    .actions form[action^="/comentar/"] {flex-wrap:wrap}
-    .actions form[action^="/comentar/"] textarea {flex-basis:100%}
-}
-
-
-/* DISENO COFRADE FINAL */
-.card.post {
-    background:#17121d;
-    border:1px solid rgba(214,179,106,.15);
-    border-radius:22px;
-    padding:22px;
-    box-shadow:0 8px 25px rgba(0,0,0,.18);
-}
-.post-head {margin-bottom:18px}
-.post-head strong {font-size:16px}
-.post-head .muted {color:#b9aebf}
-.actions {
-    display:grid !important;
-    grid-template-columns:repeat(3,minmax(0,1fr));
-    align-items:center;
-    gap:8px;
-    margin-top:18px;
-    padding-top:14px;
-    border-top:1px solid #493b4e;
-}
-.actions form[action^="/like/"] {
-    grid-column:1;
-    grid-row:1;
-    margin:0;
-}
-.actions .comment-trigger {
-    grid-column:2;
-    grid-row:1;
-}
-.actions > button:not(.comment-trigger) {
-    grid-column:3;
-    grid-row:1;
-}
-.actions button {
-    background:transparent;
-    border:0;
-    color:#e5c477;
-    padding:9px 3px;
-    font-size:14px;
-    font-weight:600;
-    cursor:pointer;
-    white-space:nowrap;
-}
-.actions .comment-trigger {
-    display:block;
-}
-.actions form[action^="/comentar/"] {
-    grid-column:1/-1;
-    grid-row:2;
-    display:block;
-    margin:8px 0 0;
-    padding-top:14px;
-    border-top:1px solid #493b4e;
-}
-.actions form[action^="/comentar/"] textarea {
-    display:block;
-    width:100%;
-    min-height:115px;
-    box-sizing:border-box;
-    padding:15px;
-    border-radius:17px;
-    border:1px solid #493b4e;
-    background:#302638;
-    color:white;
-    font:15px Arial,sans-serif;
-    resize:vertical;
-}
-.actions form[action^="/comentar/"] textarea:focus {
-    outline:none;
-    border-color:#d6b36a;
-}
-.actions form[action^="/comentar/"] button {
-    display:block;
-    margin:10px 0 0 auto;
-    background:#e5c477;
-    color:#21182c;
-    border-radius:12px;
-    padding:12px 20px;
-}
-@media(max-width:420px) {
-    .card.post {padding:15px}
-    .actions button {font-size:12px}
-}
-
-
-    .punto-online.desconectado{background:#92909a;box-shadow:none}
-    .estado-texto.estado-offline{color:#aaa}
-    .estado-texto.estado-offline .punto-mini{background:#92909a}
-
-
-.anuncio-libro-central,.anuncio-libro-lateral{
-background:linear-gradient(135deg,#21152c,#39213e);
-border:1px solid #d6b36a;border-radius:14px;
-padding:18px;color:#fff;margin:16px 0;
-}
-.anuncio-libro-central{text-align:center}
-.anuncio-libro-central h2,.anuncio-libro-lateral h3,
-.anuncio-libro-lateral h4{color:#e5c477}
-.anuncio-libro-lateral p,.anuncio-libro-central p{line-height:1.5}
-.comprar-libro{
-display:inline-block;background:#d6b36a;color:#21182c!important;
-padding:11px 16px;border-radius:9px;font-weight:bold;
-text-decoration:none;margin-top:8px;
-}
-
-
-
-.procesion-animada{
-    position:relative;
-    flex:1;
-    min-width:100px;
-    height:88px;
-    margin:0 12px;
-    overflow:hidden;
-}
-.paso-silueta{
-    position:absolute;
-    top:2px;
-    left:-280px;
-    width:260px;
-    height:84px;
-    animation:procesion-cristo 22s linear infinite;
-}
-.paso-silueta svg{width:100%;height:100%;overflow:visible}
-@keyframes procesion-cristo{
-    from{left:-280px}
-    to{left:calc(100% + 280px)}
-}
-@media(max-width:650px){
-    .procesion-animada{height:55px;margin:0 4px;min-width:40px}
-    .paso-silueta{height:53px;width:165px;top:1px}
-    nav{gap:7px}
-}
-@media(prefers-reduced-motion:reduce){
-    .paso-silueta{animation:none;left:0}
-}
-
-.enlace-campana{position:relative;font-size:20px;display:inline-flex;align-items:center}
-.contador-campana{position:absolute;top:-8px;right:-10px;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#d6b36a;color:#100d16;font:bold 10px Arial;display:flex;align-items:center;justify-content:center}
-.invitado main{display:block;max-width:520px;margin:35px auto;padding:0 15px}
-.invitado main section{width:100%}
-.invitado .sidebar,.invitado .rightbar,.invitado footer{display:none}
-.invitado header{justify-content:center;flex-wrap:wrap;padding:12px}
-.invitado .procesion-animada{display:none}
-
+.anuncio-libro-central,.anuncio-libro-lateral{background:linear-gradient(135deg,#21152c,#39213e);border:1px solid var(--oro);border-radius:13px;padding:15px;margin:14px 0}
+.comprar-libro{display:inline-block;background:var(--oro);color:#21182c!important;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:bold}
+.rightbar{position:sticky;top:92px}
+.social-chat{position:sticky;top:92px;min-width:0}
+.chat-panel{background:var(--panel);border:1px solid var(--borde);border-radius:15px;padding:14px}
+.chat-persona{display:flex;align-items:center;gap:9px;padding:10px 5px;border-bottom:1px solid var(--borde);color:var(--texto);text-decoration:none;font-size:13px}
+.chat-dot{width:9px;height:9px;border-radius:50%;background:#35ed79;flex:0 0 9px}
+.chat-ad{margin-top:13px;padding:15px 8px;min-height:145px;border:1px solid var(--oro);border-radius:14px;background:radial-gradient(circle,#55346b,#1a1025 70%);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden;position:relative;animation:adGlow 3s ease-in-out infinite}
+.chat-ad strong{font-size:22px;letter-spacing:2px;color:#ffe1a0;text-shadow:0 0 12px #e6b95d;animation:adPulse 2s infinite}
+.chat-ad span{font-size:11px;color:#fff;margin-top:9px;letter-spacing:2px}
+@keyframes adGlow{50%{box-shadow:0 0 22px #b18a4570,0 0 35px #773d9a55}}
+@keyframes adPulse{50%{transform:scale(1.06);text-shadow:0 0 20px #ffd36d}}
+footer{text-align:center;color:#a99aaf;padding:20px}
+@media(max-width:1150px){main{grid-template-columns:190px minmax(300px,1fr) minmax(210px,.8fr)}.social-chat{grid-column:2/4;position:static}.chat-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chat-ad{grid-column:1/-1}}
+@media(max-width:720px){header{height:auto;min-height:65px;padding:10px;flex-wrap:wrap}.logo{font-size:21px}nav{gap:10px}nav a{font-size:12px}main{display:flex;flex-direction:column;padding:0 9px;margin:10px auto}.sidebar,.rightbar,.social-chat,section{width:100%;position:static}.sidebar{order:0}.sidebar .card{display:flex;flex-wrap:wrap;gap:3px;padding:8px}.sidebar h3,.sidebar .anuncio-libro-lateral{display:none}.sidebar a{padding:9px;font-size:12px}.social-chat{order:3}.rightbar{order:2}section{order:1}.chat-panel{display:block}.card{padding:13px}.post{padding:14px}}
+@media(prefers-reduced-motion:reduce){.chat-ad,.chat-ad strong{animation:none}}
 </style>
+
 </head>
 <body class="{{ 'autenticado' if usuario else 'invitado' }}">
 <header>
 <div class="logo">✝ COFRADES</div>
+<form class="busqueda-global" action="/buscar" method="GET">
+  <input type="search" name="q" placeholder="Buscar en COFRADES..." aria-label="Buscar en COFRADES">
+  <button type="submit">⌕</button>
+</form>
 
 <div class="procesion-animada" aria-label="Procesión de Semana Santa">
   <div class="paso-silueta">
@@ -762,6 +545,39 @@ onclick="navigator.share ? navigator.share({title:'COFRADES',url:this.dataset.ur
 <p class="muted">Un punto de encuentro para todos los amantes de la Semana Santa.</p>
 </div>
 </aside>
+
+{% if usuario %}
+<aside class="social-chat">
+  <div class="chat-panel">
+    <h3 style="color:#d6b36a;margin:0 0 12px">▣ Chat</h3>
+    <form action="/buscar" method="GET">
+      <input type="search" name="q" placeholder="Buscar conversaciones..." aria-label="Buscar conversaciones">
+    </form>
+    {% for c in contactos %}
+      <a class="chat-persona" href="/chat/{{ c['nombre'] }}">
+        {% if c['foto_perfil'] %}
+          <img src="{{ c['foto_perfil'] }}" alt="" style="width:39px;height:39px;border-radius:50%;object-fit:cover">
+        {% else %}
+          <span class="avatar">{{ c['nombre'][:1]|upper }}</span>
+        {% endif %}
+        <span style="min-width:0;flex:1">
+          <strong>{{ c['nombre'] }}</strong>
+          <span class="chat-preview">{{ c['ultimo'] or 'Iniciar conversación' }}</span>
+        </span>
+        {% if c['conectado'] %}<span class="chat-dot"></span>{% endif %}
+      </a>
+    {% else %}
+      <p class="muted">Cuando tengas contactos con seguimiento mutuo, aparecerán aquí.</p>
+    {% endfor %}
+    <a href="/chat" style="display:block;text-align:center;margin-top:13px;color:#e5c477;text-decoration:none;font-weight:bold">Ver todos los chats</a>
+  </div>
+  <div class="chat-ad">
+    <strong>TU ANUNCIO AQUÍ</strong>
+    <span>PUBLICITA TU NEGOCIO EN COFRADES</span>
+  </div>
+</aside>
+{% endif %}
+
 </main>
 <footer>COFRADES © 2026 · La comunidad de la Semana Santa</footer>
 
@@ -839,6 +655,34 @@ def inicio():
 
     with db() as con:
         actual = session.get("usuario")
+        contactos = []
+        if actual:
+            contactos = con.execute(
+                """SELECT u.nombre, u.foto_perfil,
+                          COALESCE(
+                            (SELECT pu.ultima_actividad > NOW() - INTERVAL '90 seconds'
+                             FROM presencia_usuarios pu
+                             WHERE pu.usuario=u.nombre LIMIT 1), FALSE
+                          ) AS conectado,
+                          (SELECT m.mensaje FROM mensajes_privados m
+                           WHERE (m.remitente=u.nombre AND m.destinatario=?)
+                              OR (m.remitente=? AND m.destinatario=u.nombre)
+                           ORDER BY m.id DESC LIMIT 1) AS ultimo,
+                          (SELECT m.fecha FROM mensajes_privados m
+                           WHERE (m.remitente=u.nombre AND m.destinatario=?)
+                              OR (m.remitente=? AND m.destinatario=u.nombre)
+                           ORDER BY m.id DESC LIMIT 1) AS fecha
+                   FROM usuarios u
+                   WHERE u.nombre<>?
+                     AND EXISTS (SELECT 1 FROM seguimientos
+                                 WHERE seguidor=? AND seguido=u.nombre)
+                     AND EXISTS (SELECT 1 FROM seguimientos
+                                 WHERE seguidor=u.nombre AND seguido=?)
+                   ORDER BY conectado DESC, fecha DESC NULLS LAST, u.nombre
+                   LIMIT 30""",
+                (actual, actual, actual, actual, actual, actual, actual)
+            ).fetchall()
+
 
         posts = con.execute(
             """SELECT * FROM publicaciones
@@ -910,7 +754,8 @@ def inicio():
         usuario=usuario_actual,
         foto_usuario=foto_usuario,
         publicaciones=publicaciones,
-        historias=historias_activas
+        historias=historias_activas,
+        contactos=contactos
     )
 
 
