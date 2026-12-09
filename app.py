@@ -1409,7 +1409,22 @@ def perfil():
       .columna{grid-template-columns:1fr}
       .estadisticas{gap:15px}
     }
-    </style>
+    
+    .editar-foto-portada{
+      position:absolute;right:18px;top:18px;width:44px;height:44px;
+      display:grid;place-items:center;border-radius:50%;
+      background:#d6b36a;color:#21182c;text-decoration:none;
+      border:3px solid #21182c;font-size:21px;z-index:5;
+    }
+    .editar-foto-perfil{position:relative;display:inline-block}
+    .camara-perfil{
+      position:absolute;right:5px;bottom:12px;width:35px;height:35px;
+      display:grid;place-items:center;border-radius:50%;
+      background:#d6b36a;border:3px solid #21182c;color:#21182c;
+      font-size:17px;
+    }
+
+</style>
     </head>
     <body>
     <div class="contenedor">
@@ -1418,15 +1433,20 @@ def perfil():
         {% if usuario['portada'] %}
         <img src="{{ imagen_url(usuario['portada']) }}">
         {% endif %}
+        <a class="editar-foto-portada" href="/editar_perfil" title="Cambiar portada">📷</a>
       </div>
 
       <div class="cabecera">
         <div class="foto-con-estado">
+          <a href="/editar_perfil" class="editar-foto-perfil" title="Editar foto">
           {% if usuario['foto_perfil'] %}
           <img class="foto" src="{{ imagen_url(usuario['foto_perfil']) }}">
           {% else %}
           <div class="foto sin-foto">👤</div>
           {% endif %}
+          
+          <span class="camara-perfil">📷</span>
+          </a>
           <span class="punto-online {{ 'desconectado' if not conectado else '' }}" title="{{ 'En línea' if conectado else 'Desconectado' }}"></span>
           {% if historias_perfil %}
           <a href="/historias/usuario/{{ usuario['nombre']|urlencode }}" title="Ver mis historias" style="position:absolute;inset:-5px;border:3px solid #d8b66d;border-radius:50%;pointer-events:none"></a>
@@ -1452,7 +1472,7 @@ def perfil():
         </div>
 
         <div class="acciones">
-          <a class="boton" href="#editar">Editar perfil</a>
+          <a class="boton" href="/editar_perfil">✏️ Editar perfil</a>
           <a class="boton secundario" href="#publicaciones">Ver publicaciones</a>
         </div>
       </div>
@@ -1474,27 +1494,6 @@ def perfil():
               <p>👤 {{ usuario['nombre'] }}</p>
               <p>🕊️ Comunidad COFRADES</p>
               <p class="bio">{{ usuario['biografia'] or 'Añade una biografía para presentarte.' }}</p>
-            </div>
-
-            <div class="tarjeta" id="editar">
-              <h2>Editar perfil</h2>
-              <form method="POST" action="/editar_perfil" enctype="multipart/form-data">
-                <label>Biografía</label>
-                <textarea name="biografia" maxlength="500" placeholder="Cuéntale a la comunidad quién eres...">{{ usuario['biografia'] or '' }}</textarea>
-                <div class="selector-foto">
-                  <label class="boton-archivo" for="archivo-perfil">📷 Elegir foto de perfil</label>
-                  <input class="archivo-oculto" id="archivo-perfil" type="file" name="foto_perfil" accept="image/*" onchange="previsualizar(this,'previa-perfil','nombre-perfil')">
-                  <span class="nombre-archivo" id="nombre-perfil">Ninguna foto seleccionada</span>
-                  <img class="vista-previa" id="previa-perfil" alt="Vista previa de foto de perfil">
-                </div>
-                <div class="selector-foto">
-                  <label class="boton-archivo portada-btn" for="archivo-portada">🖼️ Elegir foto de portada</label>
-                  <input class="archivo-oculto" id="archivo-portada" type="file" name="portada" accept="image/*" onchange="previsualizar(this,'previa-portada','nombre-portada')">
-                  <span class="nombre-archivo" id="nombre-portada">Ninguna portada seleccionada</span>
-                  <img class="vista-previa" id="previa-portada" alt="Vista previa de portada">
-                </div>
-                <p><button class="boton" type="submit">Guardar cambios</button></p>
-              </form>
             </div>
 
             <div class="tarjeta" id="amigos">
@@ -1962,6 +1961,73 @@ def relaciones(tipo, nombre):
     <a href="/usuario/{{ nombre }}">Volver al perfil</a>
     </div></body></html>
     """, tipo=tipo, nombre=nombre, filas=filas)
+
+
+
+@app.route("/editar_perfil", methods=["GET"])
+def mostrar_editar_perfil():
+    if not session.get("usuario"):
+        return redirect("/")
+
+    with db() as con:
+        usuario = con.execute(
+            "SELECT nombre, foto_perfil, portada, biografia FROM usuarios WHERE nombre=?",
+            (session["usuario"],)
+        ).fetchone()
+
+    if not usuario:
+        return redirect("/salir")
+
+    return render_template_string("""
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Editar perfil | COFRADES</title>
+      <style>
+        *{box-sizing:border-box}
+        body{margin:0;padding:18px;background:#100d18;color:#eee;font-family:Arial,sans-serif}
+        .caja{max-width:680px;margin:25px auto;background:#21182c;border:1px solid #49344f;border-radius:16px;padding:22px}
+        h1{color:#d6b36a}
+        label{display:block;margin:18px 0 8px;font-weight:bold}
+        textarea,input{width:100%;padding:13px;border:1px solid #654b70;border-radius:9px;background:#17111f;color:white}
+        textarea{min-height:110px}
+        .foto-actual{max-width:100%;max-height:200px;object-fit:cover;border-radius:12px;margin:8px 0;display:block}
+        .botones{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+        button,.volver{padding:12px 18px;border:0;border-radius:9px;background:#d6b36a;color:#21182c;font-weight:bold;text-decoration:none;cursor:pointer}
+        .volver{background:#493252;color:white}
+      </style>
+    </head>
+    <body>
+      <div class="caja">
+        <h1>✏️ Editar mi perfil</h1>
+        <p>{{ usuario['nombre'] }}</p>
+        <form method="POST" action="/editar_perfil" enctype="multipart/form-data">
+          <label>Biografía</label>
+          <textarea name="biografia" maxlength="500" placeholder="Cuéntale a la comunidad quién eres...">{{ usuario['biografia'] or '' }}</textarea>
+
+          <label>Foto de perfil</label>
+          {% if usuario['foto_perfil'] %}
+          <img class="foto-actual" src="{{ imagen_url(usuario['foto_perfil']) }}" alt="Foto actual">
+          {% endif %}
+          <input type="file" name="foto_perfil" accept="image/*">
+
+          <label>Foto de portada</label>
+          {% if usuario['portada'] %}
+          <img class="foto-actual" src="{{ imagen_url(usuario['portada']) }}" alt="Portada actual">
+          {% endif %}
+          <input type="file" name="portada" accept="image/*">
+
+          <div class="botones">
+            <button type="submit">Guardar cambios</button>
+            <a class="volver" href="/perfil">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </body>
+    </html>
+    """, usuario=usuario)
 
 
 @app.route("/editar_perfil", methods=["POST"])
