@@ -717,6 +717,11 @@ Tu navegador no puede reproducir este vídeo.
 <img src="{{ imagen_url(p['imagen']) }}" style="width:100%;max-height:500px;object-fit:contain;border-radius:12px">
 {% endif %}
 <div class="actions">
+<form method="POST" action="/eliminar_publicacion/{{p['id']}}"
+onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
+<input type="hidden" name="next" value="/#publicacion-{{p['id']}}">
+<button type="submit" style="color:#ff7777">🗑️ Eliminar</button>
+</form>
 <form method="POST" action="/like/{{p['id']}}">
 <input type="hidden" name="next" value="/#publicacion-{{p['id']}}">
 <button type="submit">♡ Me gusta ({{p['total_likes']}})</button>
@@ -881,6 +886,8 @@ def inicio():
                 "conectado": bool(estado["conectado"]) if estado else False,
                 "mensaje": p["mensaje"],
                 "imagen": p["imagen"],
+                "video": p["video"],
+                "ubicacion": p["ubicacion"],
                 "fecha": p["fecha"],
                 "total_likes": likes,
                 "comentarios": comentarios
@@ -1169,6 +1176,37 @@ def publicar():
     destino = request.form.get("next", "/")
     if not destino.startswith("/") or destino.startswith("//"):
         destino = "/"
+
+    return redirect(destino)
+
+
+
+@app.route("/eliminar_publicacion/<int:pid>", methods=["POST"])
+def eliminar_publicacion(pid):
+    if not session.get("usuario"):
+        return redirect("/")
+
+    actual = session["usuario"]
+    destino = request.form.get("next", "/perfil")
+
+    if not destino.startswith("/") or destino.startswith("//"):
+        destino = "/"
+
+    with db() as con:
+        publicacion = con.execute(
+            "SELECT usuario FROM publicaciones WHERE id=?",
+            (pid,)
+        ).fetchone()
+
+        if not publicacion or publicacion["usuario"] != actual:
+            return "No tienes permiso para eliminar esta publicación.", 403
+
+        con.execute("DELETE FROM likes WHERE publicacion_id=?", (pid,))
+        con.execute("DELETE FROM comentarios WHERE publicacion_id=?", (pid,))
+        con.execute(
+            "DELETE FROM publicaciones WHERE id=? AND usuario=?",
+            (pid, actual)
+        )
 
     return redirect(destino)
 
@@ -1582,7 +1620,8 @@ def perfil():
           <div>
             <div class="tarjeta">
               <h2>¿Qué quieres compartir?</h2>
-              <form method="POST" action="/publicar" enctype="multipart/form-data">
+              <form method="POST" action="/publicar" enctype="multipart/form-data"
+onsubmit="if(this.dataset.enviando)return false;this.dataset.enviando='1';this.querySelector('button[type=submit]').disabled=true;this.querySelector('button[type=submit]').textContent='Publicando...';return true;">
                 <input type="hidden" name="next" value="/perfil">
                 <textarea name="mensaje" maxlength="5000" placeholder="¿Qué está pasando en el mundo cofrade?"></textarea>
 
@@ -1629,7 +1668,12 @@ def perfil():
                 {% endif %}
 
                 <div class="actions">
-                  <form method="POST" action="/like/{{p['id']}}">
+                  <form method="POST" action="/eliminar_publicacion/{{p['id']}}"
+onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
+<input type="hidden" name="next" value="/perfil#publicacion-{{p['id']}}">
+<button type="submit" style="color:#ff7777">🗑️ Eliminar</button>
+</form>
+<form method="POST" action="/like/{{p['id']}}">
                     <input type="hidden" name="next" value="/perfil#publicacion-{{p['id']}}">
                     <button type="submit">♡ Me gusta ({{p['total_likes']}})</button>
                   </form>
