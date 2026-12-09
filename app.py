@@ -1411,10 +1411,11 @@ def perfil():
     }
     
     .editar-foto-portada{
-      position:absolute;right:18px;top:18px;width:44px;height:44px;
+      position:absolute;right:12px;top:12px;width:30px;height:30px;
       display:grid;place-items:center;border-radius:50%;
       background:#d6b36a;color:#21182c;text-decoration:none;
-      border:3px solid #21182c;font-size:21px;z-index:5;
+      border:2px solid #21182c;font-size:14px;z-index:5;
+      opacity:.9;
     }
     .editar-foto-perfil{position:relative;display:inline-block}
     .camara-perfil{
@@ -1445,7 +1446,7 @@ def perfil():
           <div class="foto sin-foto">👤</div>
           {% endif %}
           
-          <span class="camara-perfil">📷</span>
+          
           </a>
           <span class="punto-online {{ 'desconectado' if not conectado else '' }}" title="{{ 'En línea' if conectado else 'Desconectado' }}"></span>
           {% if historias_perfil %}
