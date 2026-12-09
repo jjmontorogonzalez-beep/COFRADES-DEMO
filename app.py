@@ -713,7 +713,6 @@ def inicio():
             """SELECT id, usuario, texto, archivo, tipo
                FROM historias
                WHERE expira_en > NOW()
-               AND tipo = 'texto'
                ORDER BY creado_en DESC"""
         ).fetchall()
 
