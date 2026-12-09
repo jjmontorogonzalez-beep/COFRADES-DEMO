@@ -1,3 +1,5 @@
 *.db
 __pycache__/
 app_original.py
+
+.env
