@@ -563,7 +563,7 @@ fill="none" stroke-width="4"/>
 <nav>
 <a href="/">Inicio</a>
 <a href="/perfil">Mi perfil</a>
-<a href="/buscar">🔎 Buscar personas</a>
+<a href="/buscar">🔎 Buscador Cofrade</a>
 <a href="/notificaciones" class="enlace-campana" aria-label="Notificaciones">🔔{% if notificaciones_pendientes %}<span class="contador-campana">{{ notificaciones_pendientes }}</span>{% endif %}</a>
 
 <a href="/salir">Salir</a>
@@ -577,7 +577,9 @@ fill="none" stroke-width="4"/>
 <div class="card">
 <h3>✝ Mi comunidad</h3>
 <a href="/">🏠 Inicio</a>
-<a href="/perfil">👤 Mi perfil</a><a href="/chat">💬 Mensajes</a>
+<a href="/perfil">👤 Mi perfil</a>
+<a href="/buscar">🔎 Buscador Cofrade</a>
+<a href="/chat">💬 Mensajes</a>
 <a href="/#publicaciones">📰 Publicaciones</a>
 <a href="/#comunidad">⛪ Hermandades</a>
 <a href="/#comunidad">🎺 Bandas</a>
@@ -646,11 +648,10 @@ fill="none" stroke-width="4"/>
 
 {% if usuario %}
 <div class="card">
-<h2>⭕ Historias COFRADES</h2>
-<form method="POST" action="/historia/publicar" enctype="multipart/form-data">
-<textarea name="texto" placeholder="¿Qué quieres compartir en tu historia?"></textarea>
-<input type="file" name="archivo" accept="image/*,video/mp4,video/webm,video/quicktime">
-<button type="submit">＋ Publicar historia</button>
+<h2>🔴 Historias COFRADES</h2>
+<form method="POST" action="/historia/publicar">
+<textarea name="texto" maxlength="500" required placeholder="Comparte unas palabras con la comunidad cofrade..."></textarea>
+<button type="submit">＋ Publicar historia escrita</button>
 </form>
 <div style="display:flex;gap:14px;overflow-x:auto;padding:12px 0">
 {% for h in historias %}
@@ -779,6 +780,7 @@ def inicio():
             """SELECT id, usuario, texto, archivo, tipo
                FROM historias
                WHERE expira_en > NOW()
+               AND tipo = 'texto'
                ORDER BY creado_en DESC"""
         ).fetchall()
 
@@ -909,14 +911,10 @@ def publicar_historia():
     if not usuario:
         return redirect("/")
     texto = request.form.get("texto", "").strip()
-    archivo = request.files.get("archivo")
-    try:
-        url = guardar_archivo_historia(archivo)
-    except Exception as e:
-        return f"No se pudo subir la historia: {e}", 400
-    if not texto and not url:
-        return "Añade texto, una foto o un vídeo.", 400
-    tipo = "video" if archivo and archivo.mimetype.startswith("video/") else ("imagen" if url else "texto")
+    if not texto:
+        return "Escribe un mensaje para publicar tu historia.", 400
+    tipo = "texto"
+    url = None
     with db() as con:
         con.execute(
             """INSERT INTO historias(usuario,texto,archivo,tipo,expira_en)
@@ -924,6 +922,93 @@ def publicar_historia():
             (usuario, texto, url, tipo, datetime.now() + timedelta(hours=24))
         )
     return redirect("/")
+
+
+
+@app.route("/historia/subir", methods=["POST"])
+def subir_historia_perfil():
+    usuario = session.get("usuario")
+    if not usuario:
+        return redirect("/")
+
+    archivo = request.files.get("archivo")
+    if not archivo or not archivo.filename:
+        return "Selecciona una foto o un vídeo.", 400
+
+    try:
+        url = guardar_archivo_historia(archivo)
+    except Exception:
+        return "No se pudo subir el archivo. Comprueba el formato e inténtalo de nuevo.", 400
+
+    tipo = "video" if archivo.mimetype.startswith("video/") else "imagen"
+
+    with db() as con:
+        con.execute(
+            """INSERT INTO historias(usuario,texto,archivo,tipo,expira_en)
+               VALUES(?,?,?,?,?)""",
+            (usuario, None, url, tipo, datetime.now() + timedelta(hours=24))
+        )
+
+    return redirect("/perfil")
+
+
+@app.route("/historias/usuario/<nombre>")
+def ver_historias_usuario(nombre):
+    actual = session.get("usuario")
+    if not actual:
+        return redirect("/")
+
+    with db() as con:
+        permiso = actual == nombre
+        if not permiso:
+            a = con.execute(
+                "SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?",
+                (actual, nombre)
+            ).fetchone()
+            b = con.execute(
+                "SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?",
+                (nombre, actual)
+            ).fetchone()
+            permiso = bool(a and b)
+
+        if not permiso:
+            return "Estas historias solo están disponibles para seguidores mutuos.", 403
+
+        historias = con.execute(
+            """SELECT id, usuario, archivo, tipo, creado_en
+               FROM historias
+               WHERE usuario=? AND expira_en > NOW()
+               AND tipo IN ('imagen','video')
+               ORDER BY creado_en ASC""",
+            (nombre,)
+        ).fetchall()
+
+    return render_template_string("""
+    <!doctype html>
+    <html lang="es">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Historias COFRADES</title>
+    </head>
+    <body style="margin:0;padding:20px;background:#100d18;color:#eee;text-align:center;font-family:Arial">
+      <h2 style="color:#e5c477">{{ nombre }} · Historias COFRADES</h2>
+      {% for h in historias %}
+        <div style="margin:20px auto;max-width:650px">
+          {% if h['tipo'] == 'video' %}
+            <video src="{{ h['archivo'] }}" controls playsinline style="max-width:100%;max-height:70vh;border-radius:14px"></video>
+          {% else %}
+            <img src="{{ h['archivo'] }}" alt="Historia" style="max-width:100%;max-height:70vh;object-fit:contain;border-radius:14px">
+          {% endif %}
+        </div>
+      {% else %}
+        <p>No hay historias activas.</p>
+      {% endfor %}
+      <p>Las historias desaparecen a las 24 horas.</p>
+      <a href="/perfil" style="color:#e5c477">Volver al perfil</a>
+    </body>
+    </html>
+    """, nombre=nombre, historias=historias)
 
 
 @app.route("/historia/<int:hid>")
@@ -936,6 +1021,23 @@ def ver_historia(hid):
         ).fetchone()
     if not h:
         return "Esta historia ya no está disponible.", 404
+
+    actual = session.get("usuario")
+    if not actual:
+        return redirect("/")
+
+    if h["tipo"] in ("imagen", "video") and actual != h["usuario"]:
+        with db() as con:
+            a = con.execute(
+                "SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?",
+                (actual, h["usuario"])
+            ).fetchone()
+            b = con.execute(
+                "SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?",
+                (h["usuario"], actual)
+            ).fetchone()
+        if not (a and b):
+            return "No tienes permiso para ver esta historia.", 403
     return render_template_string("""
     <html lang="es"><meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1179,6 +1281,15 @@ def perfil():
             (nombre, nombre, nombre)
         ).fetchall()
 
+        historias_perfil = con.execute(
+            """SELECT id FROM historias
+               WHERE usuario=? AND expira_en > NOW()
+               AND tipo IN ('imagen','video')
+               ORDER BY creado_en DESC""",
+            (nombre,)
+        ).fetchall()
+
+
     if not usuario:
         return redirect("/salir")
 
@@ -1275,6 +1386,13 @@ def perfil():
           <div class="foto sin-foto">👤</div>
           {% endif %}
           <span class="punto-online {{ 'desconectado' if not conectado else '' }}" title="{{ 'En línea' if conectado else 'Desconectado' }}"></span>
+          {% if historias_perfil %}
+          <a href="/historias/usuario/{{ usuario['nombre']|urlencode }}" title="Ver mis historias" style="position:absolute;inset:-5px;border:3px solid #d8b66d;border-radius:50%;pointer-events:none"></a>
+          {% endif %}
+          <form method="POST" action="/historia/subir" enctype="multipart/form-data" style="position:absolute;left:-5px;top:-5px;margin:0">
+            <label for="subir-historia-perfil" style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#d8b66d;color:#21182c;border:3px solid #21182c;font-size:24px;font-weight:bold;cursor:pointer">+</label>
+            <input id="subir-historia-perfil" type="file" name="archivo" accept="image/*,video/mp4,video/webm,video/quicktime" required onchange="this.form.submit()" style="display:none">
+          </form>
         </div>
         <span class="estado-texto {{ 'estado-offline' if not conectado else '' }}"><span class="punto-mini"></span>{{ 'En línea' if conectado else 'Desconectado' }}</span>
 
@@ -1388,7 +1506,8 @@ def perfil():
     </body>
     </html>
     """, usuario=usuario, publicaciones=publicaciones,
-         seguidores=seguidores, seguidos=seguidos)
+         seguidores=seguidores, seguidos=seguidos,
+        historias_perfil=historias_perfil)
 
 
 
@@ -1399,161 +1518,97 @@ def buscar_personas():
 
     actual = session["usuario"]
     q = request.args.get("q", "").strip()[:60]
-    personas = []
 
-    if q:
-        with db() as con:
-            personas = con.execute(
-                """
-                SELECT u.nombre, u.foto_perfil,
-                       EXISTS(
-                           SELECT 1 FROM seguimientos s
-                           WHERE s.seguidor=? AND s.seguido=u.nombre
-                       ) AS siguiendo
-                FROM usuarios u
-                WHERE u.nombre ILIKE ?
-                  AND u.nombre <> ?
-                ORDER BY u.nombre
-                LIMIT 30
-                """,
-                (actual, "%" + q + "%", actual)
-            ).fetchall()
+    with db() as con:
+        personas = con.execute(
+            """
+            SELECT u.nombre, u.foto_perfil,
+                   EXISTS(
+                       SELECT 1 FROM seguimientos s
+                       WHERE s.seguidor=? AND s.seguido=u.nombre
+                   ) AS siguiendo
+            FROM usuarios u
+            WHERE u.nombre <> ?
+              AND (%s = '' OR u.nombre ILIKE %s)
+            ORDER BY u.nombre
+            LIMIT 100
+            """,
+            (actual, actual, q, "%" + q + "%")
+        ).fetchall()
 
     return render_template_string("""
     <!DOCTYPE html>
     <html lang="es">
     <head>
-        <meta charset="UTF-8">
-        <meta name="viewport"
-              content="width=device-width, initial-scale=1">
-        <title>Buscar personas | COFRADES</title>
-        <style>
-            body {
-                margin:0;
-                padding:20px;
-                background:#10151d;
-                color:white;
-                font-family:Arial,sans-serif;
-            }
-            .contenedor {
-                max-width:650px;
-                margin:auto;
-            }
-            h1 { color:#d6b36a; }
-            .busqueda {
-                display:flex;
-                gap:8px;
-                margin:20px 0;
-            }
-            input {
-                flex:1;
-                min-width:0;
-                padding:14px;
-                border-radius:10px;
-                border:1px solid #555;
-                background:#202936;
-                color:white;
-                font-size:16px;
-            }
-            button {
-                padding:12px 16px;
-                border:0;
-                border-radius:10px;
-                background:#d6b36a;
-                color:#171717;
-                font-weight:bold;
-                cursor:pointer;
-            }
-            .persona {
-                display:flex;
-                align-items:center;
-                gap:12px;
-                padding:14px;
-                margin:10px 0;
-                background:#202936;
-                border-radius:12px;
-            }
-            .foto {
-                width:50px;
-                height:50px;
-                border-radius:50%;
-                object-fit:cover;
-                background:#394657;
-            }
-            .datos { flex:1; min-width:0; }
-            .datos a {
-                color:white;
-                text-decoration:none;
-                font-weight:bold;
-            }
-            .usuario {
-                color:#aaa;
-                font-size:13px;
-                margin-top:5px;
-            }
-            .seguir {
-                background:#d6b36a;
-            }
-            .siguiendo {
-                background:#394657;
-                color:white;
-            }
-            .volver {
-                color:#d6b36a;
-                text-decoration:none;
-            }
-        </style>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Buscador Cofrade | COFRADES</title>
+      <style>
+        body { margin:0; padding:20px; background:#10151d; color:white; font-family:Arial,sans-serif; }
+        .contenedor { max-width:650px; margin:auto; }
+        h1 { color:#d6b36a; }
+        .busqueda { display:flex; gap:8px; margin:20px 0; }
+        input[type=search] { flex:1; min-width:0; padding:14px; border-radius:10px; border:1px solid #665477; background:#202936; color:white; font-size:16px; }
+        button { padding:12px 16px; border:0; border-radius:10px; background:#d6b36a; color:#171717; font-weight:bold; cursor:pointer; }
+        .persona { display:flex; align-items:center; gap:12px; padding:14px; margin:10px 0; background:#202936; border:1px solid #392340; border-radius:12px; }
+        .foto { width:50px; height:50px; border-radius:50%; object-fit:cover; background:#394657; }
+        .datos { flex:1; min-width:0; }
+        .datos a { color:white; text-decoration:none; font-weight:bold; }
+        .usuario { color:#aaa; font-size:13px; margin-top:5px; }
+        .seguir { background:#d6b36a; }
+        .siguiendo { background:#394657; color:white; }
+        .volver { color:#d6b36a; text-decoration:none; }
+      </style>
     </head>
     <body>
       <div class="contenedor">
         <a class="volver" href="/">← Volver a COFRADES</a>
-        <h1>🔎 Buscar personas</h1>
-        <p>Encuentra a otros miembros de nuestra comunidad.</p>
+        <h1>🔎 Buscador Cofrade</h1>
+        <p>Encuentra y sigue a otros miembros de nuestra comunidad.</p>
 
         <form class="busqueda" method="GET" action="/buscar">
-          <input type="search" name="q"
-                 placeholder="Nombre de usuario..."
-                 value="{{ q }}" maxlength="60" required>
+          <input type="search" id="buscador" name="q"
+                 placeholder="Escribe un nombre..."
+                 value="{{ q }}" maxlength="60" autocomplete="off">
           <button type="submit">Buscar</button>
         </form>
 
-        {% if q and not personas %}
-          <p>No hemos encontrado personas con ese nombre.</p>
-        {% endif %}
+        <p id="contador">{{ personas|length }} cofrades encontrados</p>
 
         {% for persona in personas %}
           <div class="persona">
             {% if persona.foto_perfil %}
-              <img class="foto"
-                   src="{{ persona.foto_perfil }}" alt="">
+              <img class="foto" src="{{ imagen_url(persona.foto_perfil) }}" alt="">
             {% else %}
               <div class="foto"></div>
             {% endif %}
-
             <div class="datos">
-              <a href="/usuario/{{ persona.nombre|urlencode }}">
-                {{ persona.nombre }}
-              </a>
+              <a href="/usuario/{{ persona.nombre|urlencode }}">{{ persona.nombre }}</a>
               <div class="usuario">@{{ persona.nombre }}</div>
             </div>
-
-            <form method="POST"
-                  action="/seguir/{{ persona.nombre|urlencode }}">
-              <input type="hidden" name="next"
-                     value="{{ url_for('buscar_personas', q=q) }}">
+            <form method="POST" action="/seguir/{{ persona.nombre|urlencode }}">
+              <input type="hidden" name="next" value="{{ url_for('buscar_personas', q=q) }}">
               {% if persona.siguiendo %}
-                <button class="siguiendo" type="submit">
-                  Siguiendo
-                </button>
+                <button class="siguiendo" type="submit">Siguiendo</button>
               {% else %}
-                <button class="seguir" type="submit">
-                  + Seguir
-                </button>
+                <button class="seguir" type="submit">+ Seguir</button>
               {% endif %}
             </form>
           </div>
+        {% else %}
+          <p>No hay otros cofrades registrados.</p>
         {% endfor %}
       </div>
+      <script>
+        const buscador = document.getElementById("buscador");
+        let temporizador;
+        buscador.addEventListener("input", function() {
+          clearTimeout(temporizador);
+          temporizador = setTimeout(() => {
+            buscador.form.requestSubmit();
+          }, 350);
+        });
+      </script>
     </body>
     </html>
     """, q=q, personas=personas)
@@ -1586,6 +1641,7 @@ def perfil_publico(nombre):
         ).fetchone()
 
         es_mutuo = actual == nombre or bool(siguiendo and seguido_por)
+        historias_perfil = []
 
         if es_mutuo:
             seguidores = con.execute(
@@ -1602,6 +1658,15 @@ def perfil_publico(nombre):
                 "SELECT * FROM publicaciones WHERE usuario=? ORDER BY fecha DESC",
                 (nombre,)
             ).fetchall()
+
+            historias_perfil = con.execute(
+                """SELECT id FROM historias
+                   WHERE usuario=? AND expira_en > NOW()
+                   AND tipo IN ('imagen','video')
+                   ORDER BY creado_en DESC""",
+                (nombre,)
+            ).fetchall()
+
         else:
             seguidores = 0
             seguidos = 0
@@ -1634,6 +1699,9 @@ def perfil_publico(nombre):
 
         {% if usuario['foto_perfil'] %}
         <p><img class="foto" src="{{ imagen_url(usuario['foto_perfil']) }}"></p>
+        {% endif %}
+        {% if es_mutuo and historias_perfil %}
+        <p><a class="boton" href="/historias/usuario/{{ usuario['nombre']|urlencode }}">⭕ Ver historias</a></p>
         {% endif %}
 
         <h1>{{ usuario['nombre'] }}</h1>
@@ -1679,7 +1747,8 @@ def perfil_publico(nombre):
     </html>
     """, usuario=usuario, seguidores=seguidores, seguidos=seguidos,
          siguiendo=siguiendo, publicaciones=publicaciones,
-         es_mutuo=es_mutuo, actual=actual)
+         es_mutuo=es_mutuo, actual=actual,
+         historias_perfil=historias_perfil)
 
 
 @app.route("/relaciones/<tipo>/<nombre>")
