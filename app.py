@@ -311,16 +311,27 @@ footer{text-align:center;color:#a99aaf;padding:20px}
 @media(max-width:1150px){main{grid-template-columns:190px minmax(300px,1fr) minmax(210px,.8fr)}.social-chat{grid-column:2/4;position:static}.chat-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chat-ad{grid-column:1/-1}}
 @media(max-width:720px){header{height:auto;min-height:65px;padding:10px;flex-wrap:wrap}.logo{font-size:21px}nav{gap:10px}nav a{font-size:12px}main{display:flex;flex-direction:column;padding:0 9px;margin:10px auto}.sidebar,.rightbar,.social-chat,section{width:100%;position:static}.sidebar{order:0}.sidebar .card{display:flex;flex-wrap:wrap;gap:3px;padding:8px}.sidebar h3,.sidebar .anuncio-libro-lateral{display:none}.sidebar a{padding:9px;font-size:12px}.social-chat{order:3}.rightbar{order:2}section{order:1}.chat-panel{display:block}.card{padding:13px}.post{padding:14px}}
 @media(prefers-reduced-motion:reduce){.chat-ad,.chat-ad strong{animation:none}}
+
+.password-field{position:relative;width:100%;margin:7px 0}
+.password-field input{width:100%;padding-right:60px;margin:0}
+.password-eye{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:45px;height:42px;padding:5px;border:0;background:transparent;color:#d6b36a;font-size:21px}
+.busqueda-global{display:flex;align-items:center;gap:7px}
+.busqueda-global input{background:#241a31;color:#fff;border:1px solid #665477;border-radius:25px;padding:12px 17px}
+@media(max-width:720px){
+.busqueda-global{display:none}
+}
 </style>
 
 </head>
 <body class="{{ 'autenticado' if usuario else 'invitado' }}">
 <header>
 <div class="logo">✝ COFRADES</div>
+{% if usuario %}
 <form class="busqueda-global" action="/buscar" method="GET">
   <input type="search" name="q" placeholder="Buscar en COFRADES..." aria-label="Buscar en COFRADES">
   <button type="submit">⌕</button>
 </form>
+{% endif %}
 
 <div class="procesion-animada" aria-label="Procesión de Semana Santa">
   <div class="paso-silueta">
@@ -438,7 +449,11 @@ fill="none" stroke-width="4"/>
 <h2>Iniciar sesión</h2>
 <form method="POST" action="/login">
 <input name="nombre" placeholder="Usuario o correo electrónico" required>
-<input name="password" type="password" placeholder="Contraseña" required>
+<div class="password-field">
+<input id="login-password" name="password" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+<button type="button" class="password-eye" aria-label="Mostrar contraseña"
+onclick="var p=document.getElementById('login-password');p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'👁':'🙈'">👁</button>
+</div>
 <button type="submit">Entrar</button>
 </form>
 <p><a href="/registro">Crear una cuenta nueva</a></p>
