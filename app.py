@@ -500,9 +500,18 @@ text-decoration:none;margin-top:8px;
 @media(prefers-reduced-motion:reduce){
     .paso-silueta{animation:none;left:0}
 }
+
+.enlace-campana{position:relative;font-size:20px;display:inline-flex;align-items:center}
+.contador-campana{position:absolute;top:-8px;right:-10px;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#d6b36a;color:#100d16;font:bold 10px Arial;display:flex;align-items:center;justify-content:center}
+.invitado main{display:block;max-width:520px;margin:35px auto;padding:0 15px}
+.invitado main section{width:100%}
+.invitado .sidebar,.invitado .rightbar,.invitado footer{display:none}
+.invitado header{justify-content:center;flex-wrap:wrap;padding:12px}
+.invitado .procesion-animada{display:none}
+
 </style>
 </head>
-<body>
+<body class="{{ 'autenticado' if usuario else 'invitado' }}">
 <header>
 <div class="logo">✝ COFRADES</div>
 
@@ -550,17 +559,20 @@ fill="none" stroke-width="4"/>
   </div>
 </div>
 
+{% if usuario %}
 <nav>
 <a href="/">Inicio</a>
 <a href="/perfil">Mi perfil</a>
 <a href="/buscar">🔎 Buscar personas</a>
-<a href="/notificaciones">🔔 Notificaciones{% if notificaciones_pendientes %} ({{ notificaciones_pendientes }}){% endif %}</a>
-<a href="/chat">💬 Chat</a>
+<a href="/notificaciones" class="enlace-campana" aria-label="Notificaciones">🔔{% if notificaciones_pendientes %}<span class="contador-campana">{{ notificaciones_pendientes }}</span>{% endif %}</a>
+
 <a href="/salir">Salir</a>
 </nav>
+{% endif %}
 </header>
 
 <main>
+{% if usuario %}
 <aside class="sidebar">
 <div class="card">
 <h3>✝ Mi comunidad</h3>
@@ -579,6 +591,7 @@ fill="none" stroke-width="4"/>
 </div>
 </div>
 </aside>
+{% endif %}
 
 <section>
 {% if usuario %}
@@ -631,6 +644,7 @@ fill="none" stroke-width="4"/>
 </div>
 {% endif %}
 
+{% if usuario %}
 <div class="card">
 <h2>⭕ Historias COFRADES</h2>
 <form method="POST" action="/historia/publicar" enctype="multipart/form-data">
@@ -700,6 +714,7 @@ onclick="navigator.share ? navigator.share({title:'COFRADES',url:this.dataset.ur
 {% else %}
 <div class="card">Todavía no hay publicaciones. ¡Sé el primero en compartir!</div>
 {% endfor %}
+{% endif %}
 </section>
 
 <aside class="rightbar">
