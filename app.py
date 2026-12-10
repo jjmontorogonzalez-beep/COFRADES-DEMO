@@ -1042,6 +1042,65 @@ fill="none" stroke-width="4"/>
 
 
 
+<style>
+.cofrades-composer{
+  background:linear-gradient(145deg,#30213d,#1b1423);
+  border:1px solid #b99455;
+  border-radius:16px;
+  padding:17px;
+  margin:16px 0;
+  box-shadow:0 5px 18px #0003;
+}
+.composer-titulo{display:flex;align-items:center;gap:11px;margin-bottom:13px}
+.composer-avatar{width:43px;height:43px;border-radius:50%;display:grid;
+  place-items:center;background:#49334f;border:1px solid #d6b36a;font-size:22px}
+.composer-titulo strong{color:#f0d99c;font-size:15px}
+.composer-titulo small{display:block;color:#bdaec8;margin-top:3px}
+.composer-texto{box-sizing:border-box;width:100%;min-height:105px;resize:vertical;
+  padding:14px;border:1px solid #654b70;border-radius:12px;
+  background:#17111f;color:white;font-size:15px;margin:0 0 11px}
+.composer-ubicacion{box-sizing:border-box;width:100%;padding:11px 13px;
+  border:1px solid #654b70;border-radius:10px;background:#17111f;
+  color:white;margin:0 0 12px}
+.composer-pie{display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;border-top:1px solid #49344f;padding-top:13px}
+.composer-archivo{display:inline-flex;align-items:center;gap:7px;
+  color:#f0d99c;background:#392942;border:1px solid #80648b;
+  border-radius:9px;padding:10px 13px;cursor:pointer;font-size:13px}
+.composer-enviar{background:linear-gradient(110deg,#d6b36a,#f0d99c);
+  color:#21182c;border:0;border-radius:9px;padding:11px 22px;
+  font-weight:bold;cursor:pointer}
+.composer-nombre{display:block;color:#bdaec8;font-size:12px;margin-top:7px}
+</style>
+
+<div class="card cofrades-composer">
+  <div class="composer-titulo">
+    <div class="composer-avatar">🕊️</div>
+    <div>
+      <strong>Comparte con la comunidad</strong>
+      <small>¿Qué está pasando en el mundo cofrade?</small>
+    </div>
+  </div>
+  <form method="POST" action="/publicar" enctype="multipart/form-data">
+    <input type="hidden" name="next" value="/">
+    <textarea class="composer-texto" name="mensaje" maxlength="5000"
+      placeholder="Escribe aquí tu publicación..."></textarea>
+    <input class="composer-ubicacion" type="text" name="ubicacion"
+      maxlength="250" placeholder="📍 Añadir ubicación">
+    <div class="composer-pie">
+      <div>
+        <label class="composer-archivo" for="inicio-archivo">📷 Foto o vídeo</label>
+        <input id="inicio-archivo" type="file" name="imagen"
+          accept="image/*,video/mp4,video/webm,video/quicktime"
+          style="display:none"
+          onchange="document.getElementById('inicio-archivo-nombre').textContent=this.files.length?this.files[0].name:'Ningún archivo seleccionado'">
+        <span class="composer-nombre" id="inicio-archivo-nombre">Ningún archivo seleccionado</span>
+      </div>
+      <button class="composer-enviar" type="submit">Publicar</button>
+    </div>
+  </form>
+</div>
+
 <div class="card anuncio-libro-central">
 <span>📖 RECOMENDACIÓN COFRADE</span>
 <h2>EL SONIDO QUE CAMBIÓ UNA VIDA</h2>
@@ -1056,14 +1115,43 @@ fill="none" stroke-width="4"/>
 </div>
 <div class="card">
 <h2>Iniciar sesión</h2>
-<form method="POST" action="/login">
+<form method="POST" action="/login" id="login-form">
 <input name="nombre" placeholder="Usuario o correo electrónico" required>
 <div class="password-field">
 <input id="login-password" name="password" type="password" placeholder="Contraseña" autocomplete="current-password" required>
 <button type="button" class="password-eye" aria-label="Mostrar contraseña"
 onclick="var p=document.getElementById('login-password');p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'👁':'🙈'">👁</button>
 </div>
-<button type="submit">Entrar</button>
+<button type="submit" id="login-submit">Entrar</button>
+<div id="login-loading" role="status" aria-live="polite" hidden>
+  <span class="login-spinner"><span>✝</span></span>
+  <span>Entrando en COFRADES...</span>
+</div>
+<style>
+#login-loading[hidden]{display:none!important}
+#login-loading{display:flex;align-items:center;gap:10px;margin-top:13px;
+  color:#e5c477;font-size:13px;font-weight:bold}
+.login-spinner{width:25px;height:25px;border:3px solid #49344f;
+  border-top-color:#e5c477;border-radius:50%;display:grid;
+  place-items:center;animation:cofrades-girar .8s linear infinite}
+.login-spinner span{font-size:13px;color:#e5c477}
+#login-submit:disabled{opacity:.7;cursor:wait}
+</style>
+<script>
+(function(){
+  const form=document.getElementById("login-form");
+  if(!form || form.dataset.loadingReady) return;
+  form.dataset.loadingReady="1";
+  form.addEventListener("submit",function(){
+    if(!form.checkValidity()) return;
+    const boton=document.getElementById("login-submit");
+    const carga=document.getElementById("login-loading");
+    boton.disabled=true;
+    boton.textContent="Entrando...";
+    carga.hidden=false;
+  });
+})();
+</script>
 </form>
 <p><a href="/registro">Crear una cuenta nueva</a></p>
 </div>
@@ -2177,6 +2265,7 @@ def perfil():
         </div>
 
         <div class="acciones">
+          <a class="boton" href="/">← Volver al inicio</a>
           <a class="boton" href="/editar_perfil">✏️ Editar perfil</a>
           <a class="boton secundario" href="#publicaciones">Ver publicaciones</a>
         </div>
