@@ -1122,6 +1122,9 @@ fill="none" stroke-width="4"/>
 <div class="card welcome">
 <h2>Bienvenido a COFRADES</h2>
 <p>La comunidad de la Semana Santa.</p>
+<p style="color:#d6b36a;font-size:19px;font-weight:bold;text-align:center">
+✝ {{ total_usuarios }} usuarios COFRADES
+</p>
 </div>
 <div class="card">
 <h2>Iniciar sesión</h2>
@@ -1442,6 +1445,38 @@ setInterval(renovarPresenciaInicio, 30000);
 </script>
 {% endif %}
 
+
+<script>
+(function(){
+  document.querySelectorAll('.post').forEach(function(post){
+    var mensaje = post.querySelector('.post-head + p');
+    if(!mensaje || mensaje.dataset.youtubeProcesado) return;
+
+    var texto = mensaje.textContent || '';
+    var match = texto.match(
+      /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+    );
+    if(!match) return;
+
+    mensaje.dataset.youtubeProcesado = '1';
+
+    var caja = document.createElement('div');
+    caja.style.cssText =
+      'position:relative;width:100%;aspect-ratio:16/9;margin:12px 0;overflow:hidden;border-radius:12px;background:#000';
+
+    var video = document.createElement('iframe');
+    video.src = 'https://www.youtube-nocookie.com/embed/' + match[1];
+    video.title = 'Vídeo de YouTube';
+    video.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    video.allowFullscreen = true;
+    video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
+
+    caja.appendChild(video);
+    mensaje.insertAdjacentElement('afterend', caja);
+  });
+})();
+</script>
+
 </body>
 </html>
 """
@@ -1453,6 +1488,9 @@ def inicio():
 
     with db() as con:
         actual = session.get("usuario")
+        total_usuarios = con.execute(
+            "SELECT COUNT(*) AS total FROM usuarios"
+        ).fetchone()["total"]
         if actual:
             con.execute("""
                 INSERT INTO presencia_usuarios (usuario, ultima_actividad)
@@ -1564,6 +1602,7 @@ def inicio():
         HTML,
         usuario=usuario_actual,
         foto_usuario=foto_usuario,
+        total_usuarios=total_usuarios,
         publicaciones=publicaciones,
         historias=historias_activas,
         contactos=contactos
