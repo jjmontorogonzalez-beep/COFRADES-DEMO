@@ -1445,13 +1445,7 @@ Tu navegador no puede reproducir este vídeo.
 <img src="{{ imagen_url(p['imagen']) }}" style="width:100%;max-height:500px;object-fit:contain;border-radius:12px">
 {% endif %}
 <div class="actions">
-{% if p['usuario'] == usuario['nombre'] %}
-<form method="POST" action="/eliminar_publicacion/{{p['id']}}"
-onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
-<input type="hidden" name="next" value="/#publicacion-{{p['id']}}">
-<button type="submit" style="color:#ff7777">🗑️ Eliminar</button>
-</form>
-{% endif %}
+
 <form method="POST" action="/like/{{p['id']}}">
 <input type="hidden" name="next" value="/#publicacion-{{p['id']}}">
 <button type="submit">♡ Me gusta ({{p['total_likes']}})</button>
@@ -1468,6 +1462,14 @@ data-url="{{ request.url_root }}#publicacion-{{p['id']}}"
 onclick="navigator.share ? navigator.share({title:'COFRADES',url:this.dataset.url}) : (navigator.clipboard ? navigator.clipboard.writeText(this.dataset.url).then(()=>alert('Enlace copiado')) : prompt('Copia el enlace',this.dataset.url))">
 ♧ Compartir
 </button>
+
+{% if p['usuario'] == usuario['nombre'] %}
+<form method="POST" action="/eliminar_publicacion/{{p['id']}}"
+onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
+<input type="hidden" name="next" value="/#publicacion-{{p['id']}}">
+<button type="submit" style="color:#ff7777">🗑️ Eliminar</button>
+</form>
+{% endif %}
 </div>
 {% for c in p['comentarios'] %}
 <div class="muted"><strong>{{c['usuario']}}</strong>: {{c['mensaje']}}</div>
@@ -3281,11 +3283,7 @@ onsubmit="if(this.dataset.enviando)return false;this.dataset.enviando='1';this.q
                 {% endif %}
 
                 <div class="actions">
-                  <form method="POST" action="/eliminar_publicacion/{{p['id']}}"
-onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
-<input type="hidden" name="next" value="/perfil#publicacion-{{p['id']}}">
-<button type="submit" style="color:#ff7777">🗑️ Eliminar</button>
-</form>
+                  
 <form method="POST" action="/like/{{p['id']}}">
                     <input type="hidden" name="next" value="/perfil#publicacion-{{p['id']}}">
                     <button type="submit">♡ Me gusta ({{p['total_likes']}})</button>
@@ -3305,7 +3303,13 @@ onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
                     onclick="navigator.share ? navigator.share({title:'COFRADES',url:this.dataset.url}) : (navigator.clipboard ? navigator.clipboard.writeText(this.dataset.url).then(()=>alert('Enlace copiado')) : prompt('Copia el enlace',this.dataset.url))">
                     ♧ Compartir
                   </button>
-                </div>
+                
+<form method="POST" action="/eliminar_publicacion/{{p['id']}}"
+onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
+<input type="hidden" name="next" value="/perfil#publicacion-{{p['id']}}">
+<button type="submit" style="color:#ff7777">🗑️ Eliminar</button>
+</form>
+</div>
 
                 {% for c in p['comentarios'] %}
                   <div class="muted"><strong>{{c['usuario']}}</strong>: {{c['mensaje']}}</div>
