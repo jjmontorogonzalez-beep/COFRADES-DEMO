@@ -731,7 +731,19 @@ footer{text-align:center;color:#a99aaf;padding:20px}
 .busqueda-global{display:flex;align-items:center;gap:7px}
 .busqueda-global input{background:#241a31;color:#fff;border:1px solid #665477;border-radius:25px;padding:12px 17px}
 @media(max-width:720px){
-.busqueda-global{display:none}
+.busqueda-global{
+  display:flex !important;
+  align-items:center;
+  gap:5px;
+  margin:8px auto;
+  width:calc(100% - 20px);
+}
+.busqueda-global input{flex:1;min-width:0;padding:10px 12px}
+.busqueda-global button{
+  display:block;border:0;border-radius:50%;
+  width:42px;height:42px;background:#d6b36a;
+  color:#21182c;font-size:23px;font-weight:bold;
+}
 }
 
 /* ANUNCIO DEL LIBRO: FORMATO LATERAL COMPACTO */
