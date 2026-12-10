@@ -650,7 +650,7 @@ nav a:hover,.sidebar a:hover{color:var(--oro)}
 header:has(nav) .procesion-animada{display:none}
 header form{max-width:430px;flex:1}
 header input{margin:0}
-main{width:min(1800px,100%);margin:22px auto;padding:0 16px;display:grid;grid-template-columns:220px minmax(350px,1.5fr) minmax(220px,.8fr) minmax(250px,.9fr);gap:16px;align-items:start}
+main{width:min(1800px,100%);margin:22px auto;padding:0 16px;display:grid;grid-template-columns:250px minmax(0,1fr) 300px;gap:16px;align-items:start}
 .card,.sidebar .card,.rightbar .card{background:var(--panel);border:1px solid var(--borde);border-radius:15px;padding:17px;margin-bottom:15px;box-shadow:0 5px 20px #0003}
 .sidebar{position:sticky;top:92px}
 .sidebar a{display:block;padding:12px 9px;border-radius:9px;color:var(--texto);text-decoration:none;font-weight:bold}
@@ -678,8 +678,9 @@ button{background:linear-gradient(110deg,#704078,#382044);color:white;border:1px
 .muted{color:#b7a9bd;font-size:13px}
 .anuncio-libro-central,.anuncio-libro-lateral{background:linear-gradient(135deg,#21152c,#39213e);border:1px solid var(--oro);border-radius:13px;padding:15px;margin:14px 0}
 .comprar-libro{display:inline-block;background:var(--oro);color:#21182c!important;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:bold}
-.rightbar{position:sticky;top:92px}
-.social-chat{position:sticky;top:92px;min-width:0}
+.right-stack{position:sticky;top:92px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.rightbar,.social-chat{position:static;min-width:0}
+.rightbar .card,.social-chat .chat-panel{margin-bottom:0}
 .chat-panel{background:var(--panel);border:1px solid var(--borde);border-radius:15px;padding:14px}
 .chat-persona{display:flex;align-items:center;gap:9px;padding:10px 5px;border-bottom:1px solid var(--borde);color:var(--texto);text-decoration:none;font-size:13px}
 .chat-dot{width:9px;height:9px;border-radius:50%;background:#35ed79;flex:0 0 9px}
@@ -689,8 +690,8 @@ button{background:linear-gradient(110deg,#704078,#382044);color:white;border:1px
 @keyframes adGlow{50%{box-shadow:0 0 22px #b18a4570,0 0 35px #773d9a55}}
 @keyframes adPulse{50%{transform:scale(1.06);text-shadow:0 0 20px #ffd36d}}
 footer{text-align:center;color:#a99aaf;padding:20px}
-@media(max-width:1150px){main{grid-template-columns:190px minmax(300px,1fr) minmax(210px,.8fr)}.social-chat{grid-column:2/4;position:static}.chat-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chat-ad{grid-column:1/-1}}
-@media(max-width:720px){header{height:auto;min-height:65px;padding:10px;flex-wrap:wrap}.logo{font-size:21px}nav{gap:10px}nav a{font-size:12px}main{display:flex;flex-direction:column;padding:0 9px;margin:10px auto}.sidebar,.rightbar,.social-chat,section{width:100%;position:static}.sidebar{order:0}.sidebar .card{display:flex;flex-wrap:wrap;gap:3px;padding:8px}.sidebar h3,.sidebar .anuncio-libro-lateral{display:none}.sidebar a{padding:9px;font-size:12px}.social-chat{order:3}.rightbar{order:2}section{order:1}.chat-panel{display:block}.card{padding:13px}.post{padding:14px}}
+@media(max-width:1150px){main{grid-template-columns:190px minmax(0,1fr) 260px}.right-stack{position:static}.chat-panel{display:block}.chat-ad{grid-column:auto}}
+@media(max-width:720px){header{height:auto;min-height:65px;padding:10px;flex-wrap:wrap}.logo{font-size:21px}nav{gap:10px}nav a{font-size:12px}main{display:flex;flex-direction:column;padding:0 9px;margin:10px auto}.sidebar,.right-stack,section{width:100%;position:static}.rightbar,.social-chat{width:100%;position:static}.right-stack{order:2}.sidebar{order:0}.sidebar .card{display:flex;flex-wrap:wrap;gap:3px;padding:8px}.sidebar h3,.sidebar .anuncio-libro-lateral{display:none}.sidebar a{padding:9px;font-size:12px}section{order:1}.chat-panel{display:block}.card{padding:13px}.post{padding:14px}}
 @media(prefers-reduced-motion:reduce){.chat-ad,.chat-ad strong{animation:none}}
 
 .password-field{position:relative;width:100%;margin:7px 0}
@@ -700,6 +701,158 @@ footer{text-align:center;color:#a99aaf;padding:20px}
 .busqueda-global input{background:#241a31;color:#fff;border:1px solid #665477;border-radius:25px;padding:12px 17px}
 @media(max-width:720px){
 .busqueda-global{display:none}
+}
+
+/* ANUNCIO DEL LIBRO: FORMATO LATERAL COMPACTO */
+.anuncio-libro-central {
+    display: none !important;
+}
+.sidebar .anuncio-libro-lateral {
+    display: block !important;
+    width: 100%;
+    margin: 16px 0 0;
+    padding: 12px;
+    border-radius: 12px;
+    background: linear-gradient(145deg,#30203d,#191020);
+    border: 1px solid var(--oro);
+}
+.sidebar .anuncio-libro-lateral h3 {
+    display: block;
+    color: var(--oro);
+    font-size: 13px;
+    margin: 0 0 8px;
+}
+.sidebar .anuncio-libro-lateral h4 {
+    font-size: 14px;
+    line-height: 1.3;
+    margin: 6px 0;
+    color: #f5dfad;
+}
+.sidebar .anuncio-libro-lateral p {
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 6px 0 10px;
+}
+.sidebar .anuncio-libro-lateral .comprar-libro {
+    display: inline-block;
+    padding: 8px 10px;
+    font-size: 11px;
+}
+@media(max-width:720px) {
+    .sidebar .anuncio-libro-lateral {
+        display: block !important;
+        flex: 1 1 100%;
+        width: 100%;
+        margin-top: 8px;
+        padding: 10px;
+    }
+    .sidebar .anuncio-libro-lateral h3 {
+        display: block !important;
+    }
+}
+
+</style>
+
+
+<style>
+.sidebar-chat {
+  display:block;
+  width:100%;
+  flex:1 1 100%;
+  min-width:0;
+  margin-top:15px;
+  padding-top:12px;
+  border-top:1px solid #55445d;
+}
+.sidebar .sidebar-chat h3 {
+  display:block !important;
+  color:#e4c47d;
+  font-size:13px;
+  margin:0 0 10px;
+}
+#buscar-chat-lateral {
+  display:block;
+  width:100%;
+  box-sizing:border-box;
+  padding:10px;
+  margin:0 0 9px;
+  border:1px solid #55445d;
+  border-radius:9px;
+  background:#17111f;
+  color:#fff;
+}
+.sidebar-chat-leyenda {
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:5px 0 9px;
+  color:#bdb2c5;
+  font-size:10px;
+}
+.sidebar-chat-leyenda span {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+}
+.sidebar-chat-list {
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  max-height:350px;
+  overflow-y:auto;
+}
+.sidebar .sidebar-chat-person {
+  display:flex !important;
+  align-items:center;
+  gap:9px;
+  width:100%;
+  min-width:0;
+  padding:7px !important;
+  border-radius:9px;
+  color:#f1eaf4;
+  text-decoration:none;
+  font-size:12px;
+}
+.sidebar .sidebar-chat-person:hover { background:#382943; }
+.sidebar-chat-person img,
+.sidebar-chat-avatar {
+  width:34px;
+  height:34px;
+  min-width:34px;
+  border-radius:50%;
+  object-fit:cover;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#493653;
+  color:#f0d18b;
+  font-weight:bold;
+}
+.sidebar-chat-name {
+  flex:1;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.sidebar-chat-dot {
+  display:inline-block;
+  width:10px;
+  height:10px;
+  min-width:10px;
+  border-radius:50%;
+}
+.sidebar-chat-dot.online {
+  background:#258bff;
+  box-shadow:0 0 7px #258bff99;
+}
+.sidebar-chat-dot.offline { background:#929292; }
+.sidebar-chat-vacio { color:#bdb2c5; font-size:12px; }
+.social-chat .chat-panel { display:none !important; }
+@media(max-width:720px) {
+  .sidebar .sidebar-chat { display:block !important; flex:1 1 100%; }
+  .sidebar .sidebar-chat h3 { display:block !important; }
+  .sidebar-chat-list { max-height:260px; }
 }
 </style>
 
@@ -782,7 +935,37 @@ fill="none" stroke-width="4"/>
 <a href="/#publicaciones">📰 Publicaciones</a>
 <a href="/#comunidad">⛪ Hermandades</a>
 <a href="/#comunidad">🎺 Bandas</a>
+
 <a href="/#comunidad">👥 Comunidad</a>
+
+<div class="sidebar-chat">
+  <h3>💬 USUARIOS COFRADES</h3>
+  <input id="buscar-chat-lateral" type="search"
+         placeholder="Buscar usuario..."
+         oninput="filtrarChatLateral()">
+  <div class="sidebar-chat-leyenda">
+    <span><i class="sidebar-chat-dot online"></i> Conectado</span>
+    <span><i class="sidebar-chat-dot offline"></i> Desconectado</span>
+  </div>
+  <div class="sidebar-chat-list" id="lista-chat-lateral">
+    {% for c in contactos %}
+    <a class="sidebar-chat-person"
+       data-name="{{ c['nombre']|lower }}"
+       href="/chat/{{ c['nombre'] }}">
+      {% if c['foto_perfil'] %}
+        <img src="{{ c['foto_perfil'] }}" alt="">
+      {% else %}
+        <span class="sidebar-chat-avatar">{{ c['nombre'][:1]|upper }}</span>
+      {% endif %}
+      <span class="sidebar-chat-name">{{ c['nombre'] }}</span>
+      <i class="sidebar-chat-dot {{ 'online' if c['conectado'] else 'offline' }}"></i>
+    </a>
+    {% else %}
+    <p class="sidebar-chat-vacio">Todavía no hay otros usuarios.</p>
+    {% endfor %}
+  </div>
+</div>
+
 
 <div class="anuncio-libro-lateral">
 <h3>📖 LIBRO COFRADE</h3>
@@ -796,6 +979,48 @@ fill="none" stroke-width="4"/>
 
 <section>
 {% if usuario %}
+
+<style>
+.cofrades-historias{width:100%;box-sizing:border-box;margin:8px 0 16px;padding:4px 0;background:transparent;border:0}
+.historias-carrusel{display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 12px;scrollbar-width:thin;scrollbar-color:#9c70bd #21152c}
+.historia-item,.historia-crear{position:relative;flex:0 0 112px;height:184px;box-sizing:border-box;border-radius:15px;overflow:hidden;border:2px solid #c5a15d;background:linear-gradient(145deg,#58356b,#1b1027);color:white;text-decoration:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.historia-item img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.historia-item:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#100817d9)}
+.historia-item strong,.historia-item small{position:relative;z-index:2;text-shadow:0 1px 5px #000;text-align:center;padding:3px 5px}
+.historia-item strong{font-size:12px}
+.historia-item small{font-size:10px}
+.historia-crear{border-color:#a66bd0;background:linear-gradient(160deg,#51316a,#1a1025);justify-content:flex-start}
+.historia-crear .crear-foto{width:100%;height:125px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#6a4382,#291b39);font-size:48px;color:#f0d48e}
+.historia-crear strong{font-size:12px;margin-top:8px;color:#f1d58e}
+.historia-crear input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:4}
+.historia-video-fondo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:42px;color:#f0d48e;background:linear-gradient(145deg,#48305e,#160e20)}
+@media(max-width:600px){.historia-item,.historia-crear{flex-basis:100px;height:165px}.historia-crear .crear-foto{height:110px}}
+</style>
+
+<div class="cofrades-historias">
+  <div class="historias-carrusel">
+    <form class="historia-crear" action="/historia/subir" method="POST" enctype="multipart/form-data">
+      <div class="crear-foto">＋</div>
+      <strong>Crear historia</strong>
+      <input type="file" name="archivo" accept="image/*,video/*" required
+        onchange="if(this.files.length){this.form.submit();}">
+    </form>
+
+    {% for h in historias %}
+      <a class="historia-item" href="/historia/{{ h['id'] }}">
+        {% if h['archivo'] and h['tipo'] != 'video' %}
+          <img src="{{ imagen_url(h['archivo']) }}" alt="Historia de {{ h['usuario'] }}">
+        {% elif h['tipo'] == 'video' %}
+          <span class="historia-video-fondo">▶</span>
+        {% else %}
+          <span class="historia-video-fondo">✨</span>
+        {% endif %}
+        <strong>{{ h['usuario'] }}</strong>
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
 <div class="card welcome">
 <div class="welcome-content">
 <div class="welcome-text">
@@ -813,6 +1038,9 @@ fill="none" stroke-width="4"/>
 </div>
 </div>
 </div>
+
+
+
 
 <div class="card anuncio-libro-central">
 <span>📖 RECOMENDACIÓN COFRADE</span>
@@ -907,6 +1135,7 @@ onclick="navigator.share ? navigator.share({title:'COFRADES',url:this.dataset.ur
 {% endif %}
 </section>
 
+<div class="right-stack">
 <aside class="rightbar">
 <div class="card" id="comunidad">
 <h3 class="right-title">✝ Mundo cofrade</h3>
@@ -952,6 +1181,7 @@ onclick="navigator.share ? navigator.share({title:'COFRADES',url:this.dataset.ur
   </div>
 </aside>
 {% endif %}
+</div>
 
 </main>
 <footer>COFRADES © 2026 · La comunidad de la Semana Santa</footer>
@@ -1019,6 +1249,30 @@ window.addEventListener("load", function() {
 });
 </script>
 
+
+{% if usuario %}
+<script>
+function filtrarChatLateral() {
+  const campo = document.getElementById('buscar-chat-lateral');
+  const lista = document.getElementById('lista-chat-lateral');
+  if (!campo || !lista) return;
+  const texto = campo.value.toLowerCase().trim();
+  lista.querySelectorAll('.sidebar-chat-person').forEach(function(persona) {
+    persona.style.display =
+      (persona.dataset.name || '').includes(texto) ? 'flex' : 'none';
+  });
+}
+function renovarPresenciaInicio() {
+  fetch('/presencia/ping', {
+    method: 'POST',
+    credentials: 'same-origin'
+  }).catch(function(){});
+}
+renovarPresenciaInicio();
+setInterval(renovarPresenciaInicio, 30000);
+</script>
+{% endif %}
+
 </body>
 </html>
 """
@@ -1030,6 +1284,13 @@ def inicio():
 
     with db() as con:
         actual = session.get("usuario")
+        if actual:
+            con.execute("""
+                INSERT INTO presencia_usuarios (usuario, ultima_actividad)
+                VALUES (?, NOW())
+                ON CONFLICT (usuario)
+                DO UPDATE SET ultima_actividad=NOW()
+            """, (actual,))
         contactos = []
         if actual:
             contactos = con.execute(
@@ -1049,13 +1310,9 @@ def inicio():
                            ORDER BY m.id DESC LIMIT 1) AS fecha
                    FROM usuarios u
                    WHERE u.nombre<>?
-                     AND EXISTS (SELECT 1 FROM seguimientos
-                                 WHERE seguidor=? AND seguido=u.nombre)
-                     AND EXISTS (SELECT 1 FROM seguimientos
-                                 WHERE seguidor=u.nombre AND seguido=?)
                    ORDER BY conectado DESC, fecha DESC NULLS LAST, u.nombre
-                   LIMIT 30""",
-                (actual, actual, actual, actual, actual, actual, actual)
+                   """,
+                (actual, actual, actual, actual, actual)
             ).fetchall()
 
 
@@ -1070,10 +1327,21 @@ def inicio():
         ).fetchall()
 
         historias_activas = con.execute(
-            """SELECT id, usuario, texto, archivo, tipo
+            """SELECT id, usuario, texto, archivo, tipo, creado_en
                FROM historias
                WHERE expira_en > NOW()
+               AND (
+                   usuario=?
+                   OR usuario IN (
+                       SELECT seguido FROM seguimientos
+                       WHERE seguidor=?
+                       AND seguido IN (
+                           SELECT seguidor FROM seguimientos WHERE seguido=?
+                       )
+                   )
+               )
                ORDER BY creado_en DESC"""
+            , (actual, actual, actual)
         ).fetchall()
 
         for p in posts:
@@ -1638,6 +1906,13 @@ def perfil():
             (nombre,)
         ).fetchone()
 
+        con.execute("""
+            INSERT INTO presencia_usuarios (usuario, ultima_actividad)
+            VALUES (?, NOW())
+            ON CONFLICT (usuario)
+            DO UPDATE SET ultima_actividad=NOW()
+        """, (nombre,))
+
         presencia = con.execute(
             """SELECT (ultima_actividad > NOW() - INTERVAL '90 seconds') AS conectado
                FROM presencia_usuarios WHERE usuario=?""",
@@ -1768,7 +2043,7 @@ def perfil():
       .columna{grid-template-columns:1fr}
       .estadisticas{gap:15px}
     }
-    
+
     .editar-foto-portada{
       position:absolute;right:12px;top:12px;width:30px;height:30px;
       display:grid;place-items:center;border-radius:50%;
@@ -1804,8 +2079,8 @@ def perfil():
           {% else %}
           <div class="foto sin-foto">👤</div>
           {% endif %}
-          
-          
+
+
           </a>
           <span class="punto-online {{ 'desconectado' if not conectado else '' }}" title="{{ 'En línea' if conectado else 'Desconectado' }}"></span>
           {% if historias_perfil %}
@@ -1870,7 +2145,7 @@ def perfil():
           </div>
 
           <div>
-            
+
 <section class="tarjeta" id="galeria">
   <div class="galeria-cabecera">
     <div>
@@ -2024,7 +2299,7 @@ onsubmit="if(this.dataset.enviando)return false;this.dataset.enviando='1';this.q
               </script>
             </div>
 
-            
+
 
 
 <div id="publicaciones">
@@ -2089,7 +2364,18 @@ onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
         </div>
       </div>
     </div>
-    </body>
+
+<script>
+function renovarPresenciaPerfil() {
+  fetch('/presencia/ping', {
+    method: 'POST',
+    credentials: 'same-origin'
+  }).catch(function(){});
+}
+renovarPresenciaPerfil();
+setInterval(renovarPresenciaPerfil, 30000);
+</script>
+</body>
     </html>
     """, usuario=usuario, publicaciones=publicaciones,
          seguidores=seguidores, seguidos=seguidos,
@@ -2333,7 +2619,7 @@ def perfil_publico(nombre):
             <a href="/relaciones/seguidos/{{ usuario['nombre'] }}">Ver seguidos</a>
         </p>
 
-        
+
 <section style="background:#30233d;padding:18px;border-radius:14px;margin:20px 0" id="galeria">
   <h2>📸 {{ galeria['nombre'] }}</h2>
   {% if puede_ver_galeria %}
@@ -2612,6 +2898,7 @@ def pueden_chatear(con, usuario1, usuario2):
     return bool(a and b)
 
 
+
 @app.route("/chat")
 def lista_chat():
     if not session.get("usuario"):
@@ -2622,6 +2909,11 @@ def lista_chat():
     with db() as con:
         conversaciones = con.execute("""
             SELECT u.nombre,
+                COALESCE(
+                    (SELECT pu.ultima_actividad > NOW() - INTERVAL '90 seconds'
+                     FROM presencia_usuarios pu
+                     WHERE pu.usuario=u.nombre LIMIT 1), FALSE
+                ) AS conectado,
                 (SELECT m.mensaje FROM mensajes_privados m
                  WHERE (m.remitente=? AND m.destinatario=u.nombre)
                     OR (m.remitente=u.nombre AND m.destinatario=?)
@@ -2629,20 +2921,15 @@ def lista_chat():
                 (SELECT m.fecha FROM mensajes_privados m
                  WHERE (m.remitente=? AND m.destinatario=u.nombre)
                     OR (m.remitente=u.nombre AND m.destinatario=?)
-                 ORDER BY m.id DESC LIMIT 1) AS fecha
+                 ORDER BY m.id DESC LIMIT 1) AS fecha,
+                (SELECT COUNT(*) FROM mensajes_privados m
+                 WHERE m.remitente=u.nombre
+                   AND m.destinatario=?
+                   AND m.leido_en IS NULL) AS no_leidos
             FROM usuarios u
             WHERE u.nombre<>?
-              AND EXISTS (
-                SELECT 1 FROM seguimientos
-                WHERE seguidor=? AND seguido=u.nombre
-              )
-              AND EXISTS (
-                SELECT 1 FROM seguimientos
-                WHERE seguidor=u.nombre AND seguido=?
-              )
-            ORDER BY fecha DESC NULLS LAST, u.nombre
-        """, (actual, actual, actual, actual,
-              actual, actual, actual)).fetchall()
+            ORDER BY conectado DESC, fecha DESC NULLS LAST, u.nombre
+        """, (actual, actual, actual, actual, actual, actual)).fetchall()
 
     return render_template_string("""
     <!DOCTYPE html><html lang="es"><head>
@@ -2654,22 +2941,58 @@ def lista_chat():
     .caja{max-width:650px;margin:auto;background:#21182c;padding:20px;border-radius:15px}
     h1{color:#d6b36a}
     .conversa{display:block;background:#30233d;padding:15px;margin:12px 0;border-radius:10px;color:white;text-decoration:none}
+    .estado{font-size:13px;color:#aaa}
+    .verde{color:#36df83}
+    .contador{background:#d6b36a;color:#17111d;border-radius:20px;padding:3px 8px;font-weight:bold}
     .boton{background:#d6b36a;color:#17111d;padding:12px;border:0;border-radius:8px;text-decoration:none}
     </style></head><body><div class="caja">
     <h1>💬 Chat COFRADES</h1>
-    <p>Solo puedes conversar con usuarios que os seguís mutuamente.</p>
-    <h2>Usuarios disponibles</h2>
+    <p>Habla con cualquier persona registrada en COFRADES.</p>
+    <p>🟢 Conectado &nbsp; ⚪ Desconectado</p>
+    <h2>Usuarios registrados</h2>
     {% for c in conversaciones %}
     <a class="conversa" href="/chat/{{ c['nombre'] }}">
-    <strong>{{ c['nombre'] }}</strong><br>
-    {{ c['ultimo'] or 'Iniciar conversación' }}
+    <strong>{{ c['nombre'] }}</strong>
+    {% if c['conectado'] %}
+      <span class="estado verde">● En línea</span>
+    {% else %}
+      <span class="estado">● Desconectado</span>
+    {% endif %}
+    <br>
+    <span>{{ c['ultimo'] or 'Iniciar conversación' }}</span>
+    {% if c['no_leidos'] %}
+      <span class="contador">{{ c['no_leidos'] }} sin leer</span>
+    {% endif %}
     </a>
     {% else %}
-    <p>No tienes usuarios con seguimiento mutuo todavía.</p>
+    <p>No hay otros usuarios registrados todavía.</p>
     {% endfor %}
     <a href="/" class="boton">Volver al inicio</a>
-    </div></body></html>
+    </div>
+    <script>
+    setInterval(function(){
+      fetch('/presencia/ping',{method:'POST',credentials:'same-origin'});
+    },30000);
+    </script>
+    </body></html>
     """, conversaciones=conversaciones)
+
+
+@app.route("/presencia/ping", methods=["POST"])
+def presencia_ping():
+    if not session.get("usuario"):
+        return "No autorizado", 401
+
+    actual = session["usuario"]
+    with db() as con:
+        con.execute("""
+            INSERT INTO presencia_usuarios (usuario, ultima_actividad)
+            VALUES (?, NOW())
+            ON CONFLICT (usuario)
+            DO UPDATE SET ultima_actividad=NOW()
+        """, (actual,))
+
+    return "OK"
 
 
 @app.route("/chat/nuevo")
@@ -2680,14 +3003,17 @@ def nuevo_chat():
     nombre = request.args.get("nombre", "").strip()
     actual = session["usuario"]
 
+    if not nombre or nombre == actual:
+        return redirect("/chat")
+
     with db() as con:
         existe = con.execute(
             "SELECT nombre FROM usuarios WHERE nombre=?",
             (nombre,)
         ).fetchone()
 
-        if not existe or not pueden_chatear(con, actual, nombre):
-            return "Para chatear, ambos usuarios debéis seguiros mutuamente.", 403
+        if not existe:
+            return "Ese usuario no existe.", 404
 
     return redirect("/chat/" + nombre)
 
@@ -2708,8 +3034,8 @@ def conversacion(nombre):
             (nombre,)
         ).fetchone()
 
-        if not existe or not pueden_chatear(con, actual, nombre):
-            return "Acceso denegado: necesitáis seguiros mutuamente para utilizar el chat.", 403
+        if not existe:
+            return "Ese usuario no existe.", 404
 
         if request.method == "POST":
             mensaje = request.form.get("mensaje", "").strip()
@@ -2721,15 +3047,30 @@ def conversacion(nombre):
                     VALUES (?, ?, ?)
                 """, (actual, nombre, mensaje))
 
-                return redirect("/chat/" + nombre)
+            return redirect("/chat/" + nombre)
+
+        # Marcar como leídos los mensajes recibidos al abrir la conversación.
+        con.execute("""
+            UPDATE mensajes_privados
+            SET leido_en=NOW()
+            WHERE remitente=? AND destinatario=? AND leido_en IS NULL
+        """, (nombre, actual))
 
         mensajes = con.execute("""
-            SELECT remitente, destinatario, mensaje, fecha
+            SELECT remitente, destinatario, mensaje, fecha, leido_en
             FROM mensajes_privados
             WHERE (remitente=? AND destinatario=?)
                OR (remitente=? AND destinatario=?)
             ORDER BY id ASC
         """, (actual, nombre, nombre, actual)).fetchall()
+
+        estado = con.execute("""
+            SELECT (ultima_actividad > NOW() - INTERVAL '90 seconds') AS conectado
+            FROM presencia_usuarios
+            WHERE usuario=?
+        """, (nombre,)).fetchone()
+
+        conectado = bool(estado and estado["conectado"])
 
     return render_template_string("""
     <!DOCTYPE html><html lang="es"><head>
@@ -2745,24 +3086,48 @@ def conversacion(nombre):
     textarea{width:96%;height:65px;padding:8px;border-radius:8px}
     button{background:#d6b36a;color:#17111d;border:0;padding:12px 20px;border-radius:8px}
     a{color:#d6b36a}
+    .enlinea{color:#36df83;font-size:14px}
+    .desconectado{color:#aaa;font-size:14px}
+    .leido{color:#39aaff;font-weight:bold}
+    .enviado{color:#ccc}
     </style></head><body><div class="caja">
     <h2>💬 {{ nombre }}</h2>
+    {% if conectado %}
+      <p class="enlinea">● En línea</p>
+    {% else %}
+      <p class="desconectado">● Desconectado</p>
+    {% endif %}
+
     {% for m in mensajes %}
     <div class="mensaje {% if m['remitente']==actual %}mio{% endif %}">
     <strong>{{ m['remitente'] }}</strong>
     <p>{{ m['mensaje'] }}</p>
     <small>{{ m['fecha'] }}</small>
+    {% if m['remitente']==actual %}
+      {% if m['leido_en'] %}
+        <small class="leido">✓✓ Leído</small>
+      {% else %}
+        <small class="enviado">✓ Enviado</small>
+      {% endif %}
+    {% endif %}
     </div>
     {% else %}
     <p>Comienza vuestra conversación.</p>
     {% endfor %}
+
     <form method="POST">
     <textarea name="mensaje" maxlength="2000" placeholder="Escribe tu mensaje..." required></textarea>
     <p><button type="submit">Enviar ➤</button></p>
     </form>
     <a href="/chat">Volver a conversaciones</a>
-    </div></body></html>
-    """, nombre=nombre, mensajes=mensajes, actual=actual)
+    </div>
+    <script>
+    setInterval(function(){
+      fetch('/presencia/ping',{method:'POST',credentials:'same-origin'});
+    },30000);
+    </script>
+    </body></html>
+    """, nombre=nombre, mensajes=mensajes, actual=actual, conectado=conectado)
 
 
 if __name__ == "__main__":
