@@ -1463,7 +1463,7 @@ onclick="navigator.share ? navigator.share({title:'COFRADES',url:this.dataset.ur
 ♧ Compartir
 </button>
 
-{% if p['usuario'] == usuario %}
+{% if p['usuario'] == usuario['nombre'] %}
 <form method="POST" action="/eliminar_publicacion/{{p['id']}}"
 onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
 <input type="hidden" name="next" value="/#publicacion-{{p['id']}}">
