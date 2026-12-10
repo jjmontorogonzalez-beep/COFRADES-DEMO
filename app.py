@@ -3913,23 +3913,6 @@ def lista_chat():
     """, conversaciones=conversaciones)
 
 
-@app.route("/presencia/ping", methods=["POST"])
-def presencia_ping():
-    if not session.get("usuario"):
-        return "No autorizado", 401
-
-    actual = session["usuario"]
-    with db() as con:
-        con.execute("""
-            INSERT INTO presencia_usuarios (usuario, ultima_actividad)
-            VALUES (?, NOW())
-            ON CONFLICT (usuario)
-            DO UPDATE SET ultima_actividad=NOW()
-        """, (actual,))
-
-    return "OK"
-
-
 @app.route("/chat/nuevo")
 def nuevo_chat():
     if not session.get("usuario"):
