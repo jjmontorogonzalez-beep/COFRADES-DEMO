@@ -1179,6 +1179,76 @@ onclick="navigator.share ? navigator.share({title:'COFRADES',url:this.dataset.ur
     <strong>TU ANUNCIO AQUÍ</strong>
     <span>PUBLICITA TU NEGOCIO EN COFRADES</span>
   </div>
+
+<style>
+.mundocofrade-ad {
+    margin-top: 16px;
+    background: #100e12;
+    border: 1px solid #b8944e;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0,0,0,.35);
+}
+.mundocofrade-ad > a {
+    display: block;
+    color: #f3dfae;
+    text-decoration: none;
+}
+.mundocofrade-slider {
+    position: relative;
+    height: 155px;
+    overflow: hidden;
+    background: linear-gradient(135deg,#211b25,#080808);
+}
+.mundocofrade-slide {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+}
+.mundocofrade-slide img {
+    width: 65px;
+    height: 65px;
+    object-fit: contain;
+}
+.mundocofrade-slide span {
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 2px;
+}
+.mundocofrade-caption {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+}
+.mundocofrade-caption strong {
+    color: #e7c477;
+    font-size: 15px;
+}
+.mundocofrade-caption span {
+    color: #ddd;
+    font-size: 12px;
+}
+.mundocofrade-caption small {
+    color: #e7c477;
+    font-weight: bold;
+    margin-top: 5px;
+}
+</style>
+
+  <div class="mundocofrade-ad">
+    <a href="https://www.mundocofrade.es/" target="_blank" rel="noopener noreferrer">
+      <div class="mundocofrade-caption">
+        <strong>MUNDO COFRADE</strong>
+        <span>Actualidad, noticias y pasión por nuestras cofradías.</span>
+        <small>ENTRAR EN LA WEB ↗</small>
+      </div>
+    </a>
+  </div>
 </aside>
 {% endif %}
 </div>
