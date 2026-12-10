@@ -1012,12 +1012,14 @@ fill="none" stroke-width="4"/>
     <form class="historia-crear" action="/historia/subir" method="POST" enctype="multipart/form-data">
       <div class="crear-foto">＋</div>
       <strong>Crear historia</strong>
+      <input type="hidden" name="inicio_video" value="0">
+      <input type="hidden" name="fin_video" value="25">
       <input type="file" name="archivo" accept="image/*,video/*" required
-        onchange="if(this.files.length){this.form.submit();}">
+        onchange="prepararHistoriaVideo(this)">
     </form>
 
     {% for h in historias %}
-      <a class="historia-item" href="/historia/{{ h['id'] }}">
+      <a class="historia-item" href="/historias/ver/{{ h['usuario']|urlencode }}/{{ h['id'] }}">
         {% if h['archivo'] and h['tipo'] != 'video' %}
           <img src="{{ imagen_url(h['archivo']) }}" alt="Historia de {{ h['usuario'] }}">
         {% elif h['tipo'] == 'video' %}
@@ -1477,7 +1479,105 @@ setInterval(renovarPresenciaInicio, 30000);
 })();
 </script>
 
-</body>
+<script>
+async function prepararHistoriaVideo(input) {
+  if (!input.files || !input.files.length) return;
+  const form = input.form;
+  const file = input.files[0];
+  if (!file.type.startsWith("video/")) {
+    form.submit();
+    return;
+  }
+
+  const tempUrl = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  video.preload = "metadata";
+  video.src = tempUrl;
+
+  try {
+    await new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve;
+      video.onerror = reject;
+    });
+
+    const total = video.duration;
+    if (!Number.isFinite(total) || total <= 0) throw new Error("Duración no disponible");
+
+    let inicio = 0;
+    let fin = Math.min(25, total);
+    const modal = document.createElement("div");
+    modal.style.cssText = "position:fixed;inset:0;z-index:99999;background:#08070beF;display:flex;align-items:center;justify-content:center;padding:16px";
+    modal.innerHTML = `
+      <section style="width:min(100%,480px);background:#21182c;color:#fff;border:1px solid #d6b36a;border-radius:16px;padding:16px;font-family:Arial,sans-serif">
+        <h2 style="color:#f0d48e;margin:0 0 10px">Recorta tu historia</h2>
+        <p style="font-size:13px;color:#ddd">Elige el fragmento que quieres publicar. Máximo 25 segundos.</p>
+        <video id="vista-recorte-historia" controls playsinline style="width:100%;max-height:230px;background:#000;border-radius:10px"></video>
+        <label style="display:block;margin-top:14px">Inicio: <strong id="valor-inicio">0.0 s</strong></label>
+        <input id="rango-inicio" type="range" min="0" max="${Math.max(0,total-1)}" step="0.1" value="0" style="width:100%">
+        <label style="display:block;margin-top:10px">Final: <strong id="valor-fin">${fin.toFixed(1)} s</strong></label>
+        <input id="rango-fin" type="range" min="0.1" max="${total}" step="0.1" value="${fin}" style="width:100%">
+        <p id="duracion-recorte" style="color:#f0d48e;font-weight:bold">Duración: ${fin.toFixed(1)} segundos</p>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+          <button type="button" id="cancelar-recorte" style="padding:11px 15px;border:1px solid #aaa;border-radius:9px;background:#392942;color:#fff">Cancelar</button>
+          <button type="button" id="confirmar-recorte" style="padding:11px 15px;border:0;border-radius:9px;background:#d6b36a;color:#21182c;font-weight:bold">Usar fragmento</button>
+        </div>
+      </section>`;
+    document.body.appendChild(modal);
+
+    const preview = modal.querySelector("#vista-recorte-historia");
+    preview.src = tempUrl;
+    const rInicio = modal.querySelector("#rango-inicio");
+    const rFin = modal.querySelector("#rango-fin");
+    const vInicio = modal.querySelector("#valor-inicio");
+    const vFin = modal.querySelector("#valor-fin");
+    const duracionTexto = modal.querySelector("#duracion-recorte");
+    const actualizar = (moverInicio) => {
+      inicio = Number(rInicio.value);
+      fin = Number(rFin.value);
+      if (moverInicio && fin - inicio > 25) fin = Math.min(total, inicio + 25);
+      if (!moverInicio && fin - inicio > 25) inicio = Math.max(0, fin - 25);
+      if (fin <= inicio) fin = Math.min(total, inicio + 0.1);
+      rInicio.value = inicio;
+      rFin.value = fin;
+      rFin.min = Math.min(total, inicio + 0.1);
+      rFin.max = Math.min(total, inicio + 25);
+      rInicio.max = Math.max(0, fin - 0.1);
+      vInicio.textContent = inicio.toFixed(1) + " s";
+      vFin.textContent = fin.toFixed(1) + " s";
+      duracionTexto.textContent = "Duración: " + (fin - inicio).toFixed(1) + " segundos";
+      preview.currentTime = inicio;
+    };
+    rInicio.addEventListener("input", () => actualizar(true));
+    rFin.addEventListener("input", () => actualizar(false));
+    preview.addEventListener("timeupdate", () => {
+      if (preview.currentTime >= fin) {
+        preview.pause();
+        preview.currentTime = inicio;
+      }
+    });
+    modal.querySelector("#cancelar-recorte").onclick = () => {
+      modal.remove();
+      input.value = "";
+      URL.revokeObjectURL(tempUrl);
+    };
+    modal.querySelector("#confirmar-recorte").onclick = () => {
+      if (fin <= inicio || fin - inicio > 25) {
+        alert("El fragmento debe durar entre 0,1 y 25 segundos.");
+        return;
+      }
+      form.querySelector('[name="inicio_video"]').value = String(inicio);
+      form.querySelector('[name="fin_video"]').value = String(fin);
+      modal.remove();
+      URL.revokeObjectURL(tempUrl);
+      form.submit();
+    };
+  } catch (e) {
+    alert("No se pudo leer la duración del vídeo en este dispositivo.");
+    input.value = "";
+    URL.revokeObjectURL(tempUrl);
+  }
+}
+</script></body>
 </html>
 """
 
@@ -1866,6 +1966,21 @@ def subir_historia_perfil():
 
     tipo = "video" if archivo.mimetype.startswith("video/") else "imagen"
 
+    # Los vídeos de historias se publican como un fragmento de hasta 25 segundos.
+    if tipo == "video":
+        try:
+            inicio = float(request.form.get("inicio_video", "0") or 0)
+            fin = float(request.form.get("fin_video", "25") or 25)
+        except (TypeError, ValueError):
+            return "El intervalo del vídeo no es válido.", 400
+        duracion = fin - inicio
+        if inicio < 0 or duracion <= 0 or duracion > 25:
+            return "Selecciona un fragmento de entre 1 y 25 segundos.", 400
+        # Cloudinary aplica el recorte al reproducir el vídeo, sin volver a subirlo.
+        if "/video/upload/" in url:
+            transformacion = f"so_{inicio:.3f},du_{duracion:.3f}"
+            url = url.replace("/video/upload/", f"/video/upload/{transformacion}/", 1)
+
     with db() as con:
         con.execute(
             """INSERT INTO historias(usuario,texto,archivo,tipo,expira_en)
@@ -1881,58 +1996,173 @@ def ver_historias_usuario(nombre):
     actual = session.get("usuario")
     if not actual:
         return redirect("/")
-
     with db() as con:
         permiso = actual == nombre
         if not permiso:
-            a = con.execute(
-                "SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?",
-                (actual, nombre)
-            ).fetchone()
-            b = con.execute(
-                "SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?",
-                (nombre, actual)
-            ).fetchone()
+            a = con.execute("SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?", (actual, nombre)).fetchone()
+            b = con.execute("SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?", (nombre, actual)).fetchone()
             permiso = bool(a and b)
+        if not permiso:
+            return "Estas historias solo están disponibles para seguidores mutuos.", 403
+        primera = con.execute("""SELECT id FROM historias WHERE usuario=? AND expira_en > NOW()
+            AND tipo IN ('imagen','video') ORDER BY creado_en ASC LIMIT 1""", (nombre,)).fetchone()
+    if not primera:
+        return "No hay historias activas.", 404
+    return redirect(url_for("visor_historias", nombre=nombre, hid=primera["id"]))
 
+
+@app.route("/historia/eliminar/<int:hid>", methods=["POST"])
+def eliminar_historia(hid):
+    actual = session.get("usuario")
+    if not actual:
+        return redirect("/")
+
+    with db() as con:
+        historia = con.execute(
+            "SELECT id, usuario FROM historias WHERE id=? AND expira_en > NOW()",
+            (hid,)
+        ).fetchone()
+        if not historia:
+            return "La historia ya no existe o ha caducado.", 404
+        if historia["usuario"] != actual:
+            return "No tienes permiso para borrar esta historia.", 403
+
+        con.execute("DELETE FROM historias WHERE id=? AND usuario=?", (hid, actual))
+
+    return redirect("/perfil")
+
+
+@app.route("/historias/ver/<nombre>/<int:hid>")
+def visor_historias(nombre, hid):
+    actual = session.get("usuario")
+    if not actual:
+        return redirect("/")
+
+    with db() as con:
+        # El usuario elegido aparece primero; después, las historias de contactos
+        # con seguimiento mutuo. Se conservan las reglas de privacidad actuales.
+        permiso = actual == nombre
+        if not permiso:
+            a = con.execute("SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?", (actual, nombre)).fetchone()
+            b = con.execute("SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?", (nombre, actual)).fetchone()
+            permiso = bool(a and b)
         if not permiso:
             return "Estas historias solo están disponibles para seguidores mutuos.", 403
 
-        historias = con.execute(
-            """SELECT id, usuario, archivo, tipo, creado_en
-               FROM historias
-               WHERE usuario=? AND expira_en > NOW()
-               AND tipo IN ('imagen','video')
-               ORDER BY creado_en ASC""",
-            (nombre,)
-        ).fetchall()
+        filas = con.execute("""
+            SELECT h.id, h.usuario, h.texto, h.archivo, h.tipo, h.creado_en,
+                   u.foto_perfil
+            FROM historias h
+            LEFT JOIN usuarios u ON u.nombre = h.usuario
+            WHERE h.expira_en > NOW() AND h.tipo IN ('imagen','video')
+              AND (usuario=? OR usuario IN (
+                SELECT seguido FROM seguimientos
+                WHERE seguidor=? AND seguido IN
+                  (SELECT seguidor FROM seguimientos WHERE seguido=?)
+              ))
+            ORDER BY creado_en ASC
+        """, (nombre, actual, actual)).fetchall()
+
+    # Agrupar las historias por persona: primero el perfil seleccionado.
+    # Después, cada usuario aparece una sola vez y sus historias se reproducen seguidas.
+    grupos = {}
+    for item in filas:
+        grupos.setdefault(item["usuario"], []).append(item)
+
+    for usuario_grupo in grupos:
+        grupos[usuario_grupo].sort(
+            key=lambda x: (x["creado_en"], x["id"])
+        )
+
+    orden_usuarios = [nombre] if nombre in grupos else []
+    otros = [u for u in grupos if u != nombre]
+    otros.sort(
+        key=lambda u: (
+            grupos[u][0]["creado_en"],
+            str(u).lower()
+        )
+    )
+    orden_usuarios.extend(otros)
+    filas = [item for usuario_grupo in orden_usuarios for item in grupos[usuario_grupo]]
+    historias_json = []
+    for item in filas:
+        creado = item["creado_en"]
+        historias_json.append({
+            "id": item["id"], "usuario": item["usuario"], "texto": item["texto"] or "",
+            "archivo": item["archivo"], "tipo": item["tipo"],
+            "avatar": imagen_url(item["foto_perfil"]) if item.get("foto_perfil") else "",
+            "creado": creado.isoformat() if hasattr(creado, "isoformat") else str(creado)
+        })
+    ids = [x["id"] for x in historias_json]
+    if hid not in ids:
+        return "Esta historia ya no está disponible o no tienes permiso para verla.", 404
+    inicio = ids.index(hid)
 
     return render_template_string("""
-    <!doctype html>
-    <html lang="es">
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>Historias COFRADES</title>
-    </head>
-    <body style="margin:0;padding:20px;background:#100d18;color:#eee;text-align:center;font-family:Arial">
-      <h2 style="color:#e5c477">{{ nombre }} · Historias COFRADES</h2>
-      {% for h in historias %}
-        <div style="margin:20px auto;max-width:650px">
-          {% if h['tipo'] == 'video' %}
-            <video src="{{ h['archivo'] }}" controls playsinline style="max-width:100%;max-height:70vh;border-radius:14px"></video>
-          {% else %}
-            <img src="{{ h['archivo'] }}" alt="Historia" style="max-width:100%;max-height:70vh;object-fit:contain;border-radius:14px">
-          {% endif %}
-        </div>
-      {% else %}
-        <p>No hay historias activas.</p>
-      {% endfor %}
-      <p>Las historias desaparecen a las 24 horas.</p>
-      <a href="/perfil" style="color:#e5c477">Volver al perfil</a>
-    </body>
-    </html>
-    """, nombre=nombre, historias=historias)
+<!doctype html><html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Historias COFRADES</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08070b;color:#fff;font-family:Arial,sans-serif}
+#visor{height:100dvh;max-width:620px;margin:auto;position:relative;background:#100d18;display:flex;flex-direction:column;overflow:hidden}
+#barras{display:flex;gap:4px;padding:12px 10px 7px;z-index:5}
+.barra{height:3px;background:#ffffff55;flex:1;border-radius:5px;overflow:hidden}.barra span{display:block;height:100%;width:0;background:#fff}
+#cab{display:flex;align-items:center;gap:9px;padding:7px 12px;z-index:5;text-shadow:0 1px 5px #000}
+#avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#68447b;border:2px solid #d9b66e;flex:0 0 40px;font-weight:bold}
+#avatar img{width:100%;height:100%;object-fit:cover}
+#borrar-historia{position:absolute;right:14px;bottom:42px;z-index:12}
+#borrar-historia button{background:#7f1d1d;color:#fff;border:1px solid #fca5a5;border-radius:20px;padding:9px 14px;font-weight:bold}
+.datos-usuario{min-width:0}#usuario{font-weight:bold;font-size:14px}#edad{font-size:11px;color:#ddd;margin-top:3px}
+#cerrar{margin-left:auto;color:white;text-decoration:none;font-size:28px;padding:0 8px}
+#media{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#media img,#media video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+#texto{position:absolute;bottom:35px;left:15px;right:15px;text-align:center;text-shadow:0 2px 5px #000;font-size:16px;z-index:4}
+.zona{position:absolute;top:65px;bottom:0;width:35%;z-index:6}.anterior{left:0}.siguiente{right:0}
+#contador{position:absolute;bottom:10px;right:14px;font-size:11px;color:#ddd;z-index:7}
+</style></head><body>
+<div id="visor">
+ <div id="media"></div><div id="barras"></div>
+ <div id="cab"><div id="avatar" aria-label="Foto de perfil"></div><div class="datos-usuario"><div id="usuario"></div><div id="edad"></div></div><a id="cerrar" href="/perfil">×</a></div>
+ <form id="borrar-historia" method="POST" style="display:none" onsubmit="return confirm('¿Quieres borrar esta historia? Esta acción no se puede deshacer.');"><button type="submit">🗑️ Borrar historia</button></form>
+ <div id="texto"></div><div class="zona anterior" onclick="mover(-1)"></div><div class="zona siguiente" onclick="mover(1)"></div>
+ <div id="contador"></div>
+</div>
+<script>
+const historias={{ historias_json|tojson }};
+let indice={{ inicio }}, temporizador=null, inicioTiempo=0, pausa=false;
+const DURACION=25000;
+function edad(fecha){
+ const ms=Math.max(0,Date.now()-new Date(fecha).getTime()), h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000);
+ if(h<1)return `Hace ${m} min`; if(h<24)return `Hace ${h} h`; return 'Hace 24 h';
+}
+function mostrar(){
+ clearTimeout(temporizador);
+ if(indice>=historias.length){document.getElementById('usuario').textContent='No hay más historias';document.getElementById('media').innerHTML='';return;}
+ const h=historias[indice], media=document.getElementById('media');
+ document.getElementById('usuario').textContent=h.usuario;
+ const avatar=document.getElementById('avatar');
+ if(h.avatar){avatar.innerHTML=`<img src="${h.avatar}" alt="Foto de ${h.usuario}">`;}
+ else {avatar.textContent=(h.usuario||'?').charAt(0).toUpperCase();}
+ document.getElementById('edad').textContent=edad(h.creado);
+ const borrar=document.getElementById('borrar-historia');
+ if(h.usuario === {{ actual|tojson }}){borrar.style.display='block';borrar.action='/historia/eliminar/'+h.id;}
+ else {borrar.style.display='none';borrar.removeAttribute('action');}
+ document.getElementById('texto').textContent=h.texto||'';
+ document.getElementById('contador').textContent=`${indice+1} / ${historias.length}`;
+ document.getElementById('barras').innerHTML=historias.map((x,i)=>`<div class="barra"><span style="width:${i<indice?'100%':'0%'}"></span></div>`).join('');
+ if(h.tipo==='video') media.innerHTML=`<video id="historia-video" src="${h.archivo}" autoplay playsinline></video>`;
+ else media.innerHTML=`<img src="${h.archivo}" alt="Historia de ${h.usuario}">`;
+ inicioTiempo=Date.now();
+ let barra=document.querySelectorAll('.barra span')[indice];
+ const animar=()=>{if(!barra)return;let p=Math.min(100,(Date.now()-inicioTiempo)/DURACION*100);barra.style.width=p+'%';if(p<100)requestAnimationFrame(animar)};
+ requestAnimationFrame(animar);
+ const v=document.getElementById('historia-video');if(v){v.muted=false;v.play().catch(()=>{});}
+ temporizador=setTimeout(()=>mover(1),DURACION);
+}
+function mover(d){indice+=d;if(indice<0)indice=0;mostrar()}
+mostrar();
+</script></body></html>
+    """, historias_json=historias_json, inicio=inicio, actual=actual)
 
 
 @app.route("/historia/<int:hid>")
@@ -2349,12 +2579,14 @@ def perfil():
     .portada img{width:100%;height:100%;object-fit:cover}
     .cabecera{padding:0 28px 22px;position:relative}
 
-    .foto-con-estado{position:relative;display:inline-block;margin-top:-72px}
+    .foto-con-estado{position:relative;display:inline-block;margin-top:-72px;width:145px;height:145px;vertical-align:top}
+    .aro-historias-perfil{position:absolute;inset:-2px;border:3px solid transparent;border-radius:50%;background:conic-gradient(#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75) border-box; -webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:giro-historia 3s linear infinite;z-index:3}
+    @keyframes giro-historia{to{transform:rotate(360deg)}}
     .foto-con-estado .foto{display:block;margin-top:0}
-    .punto-online{position:absolute;right:9px;bottom:10px;width:23px;height:23px;background:#22c55e;border:4px solid #21182c;border-radius:50%;box-shadow:0 0 10px #22c55e}
+    .punto-online{position:absolute;right:9px;bottom:10px;width:23px;height:23px;background:#22c55e;border:4px solid #21182c;border-radius:50%;box-shadow:0 0 10px #22c55e}.punto-online.desconectado{background:#9ca3af;box-shadow:none}
     .estado-texto{display:inline-flex;align-items:center;gap:7px;color:#70e49b;font-size:13px;font-weight:bold;margin-left:10px}
-    .estado-texto .punto-mini{width:9px;height:9px;background:#22c55e;border-radius:50%}
-    @media(max-width:700px){.foto-con-estado{margin-top:-58px}}
+    .estado-texto .punto-mini{width:9px;height:9px;background:#22c55e;border-radius:50%}.estado-texto.estado-offline{color:#aaa}.estado-texto.estado-offline .punto-mini{background:#9ca3af}
+    @media(max-width:700px){.foto-con-estado{margin-top:-58px;width:115px;height:115px}}
 
     .foto{width:145px;height:145px;border-radius:50%;object-fit:cover;border:6px solid #21182c;background:#38264c;margin-top:-72px;position:relative}
     .sin-foto{display:flex;align-items:center;justify-content:center;font-size:48px;color:#d6b36a}
@@ -2371,6 +2603,13 @@ def perfil():
     .pestanas a{padding:17px 15px;color:#ddd;text-decoration:none;white-space:nowrap}
     .pestanas a:first-child{color:#d6b36a;border-bottom:3px solid #d6b36a}
     .contenido{padding:22px}
+    .zonas-perfil{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:20px 22px;background:#17111f}
+    .zona-perfil{display:flex;flex-direction:column;gap:8px;padding:18px;border:1px solid #654b70;border-radius:13px;text-decoration:none;background:#2b2035;color:#fff}
+    .zona-perfil>span{font-size:27px}
+    .zona-perfil strong{color:#d6b36a;font-size:15px}
+    .zona-perfil small{color:#cbbbd5;font-size:12px}
+    .zona-perfil:hover{border-color:#d6b36a}
+    @media(max-width:600px){.zonas-perfil{grid-template-columns:1fr;padding:14px}}
     .columna{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.5fr);gap:20px}
     .tarjeta{background:#2b2035;border:1px solid #49344f;border-radius:12px;padding:18px;margin-bottom:16px}
     h2{color:#d6b36a;font-size:20px;margin-top:0}
@@ -2438,7 +2677,7 @@ def perfil():
 
       <div class="cabecera">
         <div class="foto-con-estado">
-          <a href="/editar_perfil" class="editar-foto-perfil" title="Editar foto">
+          <a href="{{ '/historias/ver/' ~ (usuario['nombre']|urlencode) ~ '/' ~ historias_perfil[0]['id'] if historias_perfil else '/editar_perfil' }}" class="editar-foto-perfil" title="{{ 'Ver historias' if historias_perfil else 'Editar foto' }}">
           {% if usuario['foto_perfil'] %}
           <img class="foto" src="{{ imagen_url(usuario['foto_perfil']) }}">
           {% else %}
@@ -2449,11 +2688,13 @@ def perfil():
           </a>
           <span class="punto-online {{ 'desconectado' if not conectado else '' }}" title="{{ 'En línea' if conectado else 'Desconectado' }}"></span>
           {% if historias_perfil %}
-          <a href="/historias/usuario/{{ usuario['nombre']|urlencode }}" title="Ver mis historias" style="position:absolute;inset:-5px;border:3px solid #d8b66d;border-radius:50%;pointer-events:none"></a>
+          <a href="/historias/ver/{{ usuario['nombre']|urlencode }}/{{ historias_perfil[0]['id'] }}" title="Ver historias" class="aro-historias-perfil"></a>
           {% endif %}
-          <form method="POST" action="/historia/subir" enctype="multipart/form-data" style="position:absolute;left:-5px;top:-5px;margin:0">
-            <label for="subir-historia-perfil" style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#d8b66d;color:#21182c;border:3px solid #21182c;font-size:24px;font-weight:bold;cursor:pointer">+</label>
-            <input id="subir-historia-perfil" type="file" name="archivo" accept="image/*,video/mp4,video/webm,video/quicktime" required onchange="this.form.submit()" style="display:none">
+          <form method="POST" action="/historia/subir" enctype="multipart/form-data" style="position:absolute;right:-2px;bottom:-2px;margin:0;z-index:8">
+            <label for="subir-historia-perfil" style="display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#d8b66d;color:#21182c;border:3px solid #21182c;font-size:24px;font-weight:bold;cursor:pointer">+</label>
+            <input type="hidden" name="inicio_video" value="0">
+            <input type="hidden" name="fin_video" value="25">
+            <input id="subir-historia-perfil" type="file" name="archivo" accept="image/*,video/mp4,video/webm,video/quicktime" required onchange="prepararHistoriaVideo(this)" style="display:none">
           </form>
         </div>
         <span class="estado-texto {{ 'estado-offline' if not conectado else '' }}"><span class="punto-mini"></span>{{ 'En línea' if conectado else 'Desconectado' }}</span>
@@ -2479,6 +2720,19 @@ def perfil():
         </div>
       </div>
 
+      <section class="zonas-perfil">
+        <a class="zona-perfil privada" href="#zona-privada">
+          <span>🔒</span>
+          <strong>MI ESPACIO PRIVADO</strong>
+          <small>Gestiona tu cuenta y tus contenidos</small>
+        </a>
+        <a class="zona-perfil publica" href="/usuario/{{ usuario['nombre']|urlencode }}">
+          <span>🌍</span>
+          <strong>VER MI PERFIL PÚBLICO</strong>
+          <small>Así es como te ven los demás usuarios</small>
+        </a>
+      </section>
+
       <nav class="pestanas">
         <a href="#publicaciones">Publicaciones</a>
         <a href="#informacion">Información</a>
@@ -2486,7 +2740,7 @@ def perfil():
         <a href="#galeria">Galería</a>
       </nav>
 
-      <div class="contenido">
+      <div class="contenido" id="zona-privada">
         <div class="columna">
           <div>
             <div class="tarjeta" id="informacion">
@@ -2761,7 +3015,105 @@ function renovarPresenciaPerfil() {
 renovarPresenciaPerfil();
 setInterval(renovarPresenciaPerfil, 30000);
 </script>
-</body>
+<script>
+async function prepararHistoriaVideo(input) {
+  if (!input.files || !input.files.length) return;
+  const form = input.form;
+  const file = input.files[0];
+  if (!file.type.startsWith("video/")) {
+    form.submit();
+    return;
+  }
+
+  const tempUrl = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  video.preload = "metadata";
+  video.src = tempUrl;
+
+  try {
+    await new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve;
+      video.onerror = reject;
+    });
+
+    const total = video.duration;
+    if (!Number.isFinite(total) || total <= 0) throw new Error("Duración no disponible");
+
+    let inicio = 0;
+    let fin = Math.min(25, total);
+    const modal = document.createElement("div");
+    modal.style.cssText = "position:fixed;inset:0;z-index:99999;background:#08070beF;display:flex;align-items:center;justify-content:center;padding:16px";
+    modal.innerHTML = `
+      <section style="width:min(100%,480px);background:#21182c;color:#fff;border:1px solid #d6b36a;border-radius:16px;padding:16px;font-family:Arial,sans-serif">
+        <h2 style="color:#f0d48e;margin:0 0 10px">Recorta tu historia</h2>
+        <p style="font-size:13px;color:#ddd">Elige el fragmento que quieres publicar. Máximo 25 segundos.</p>
+        <video id="vista-recorte-historia" controls playsinline style="width:100%;max-height:230px;background:#000;border-radius:10px"></video>
+        <label style="display:block;margin-top:14px">Inicio: <strong id="valor-inicio">0.0 s</strong></label>
+        <input id="rango-inicio" type="range" min="0" max="${Math.max(0,total-1)}" step="0.1" value="0" style="width:100%">
+        <label style="display:block;margin-top:10px">Final: <strong id="valor-fin">${fin.toFixed(1)} s</strong></label>
+        <input id="rango-fin" type="range" min="0.1" max="${total}" step="0.1" value="${fin}" style="width:100%">
+        <p id="duracion-recorte" style="color:#f0d48e;font-weight:bold">Duración: ${fin.toFixed(1)} segundos</p>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+          <button type="button" id="cancelar-recorte" style="padding:11px 15px;border:1px solid #aaa;border-radius:9px;background:#392942;color:#fff">Cancelar</button>
+          <button type="button" id="confirmar-recorte" style="padding:11px 15px;border:0;border-radius:9px;background:#d6b36a;color:#21182c;font-weight:bold">Usar fragmento</button>
+        </div>
+      </section>`;
+    document.body.appendChild(modal);
+
+    const preview = modal.querySelector("#vista-recorte-historia");
+    preview.src = tempUrl;
+    const rInicio = modal.querySelector("#rango-inicio");
+    const rFin = modal.querySelector("#rango-fin");
+    const vInicio = modal.querySelector("#valor-inicio");
+    const vFin = modal.querySelector("#valor-fin");
+    const duracionTexto = modal.querySelector("#duracion-recorte");
+    const actualizar = (moverInicio) => {
+      inicio = Number(rInicio.value);
+      fin = Number(rFin.value);
+      if (moverInicio && fin - inicio > 25) fin = Math.min(total, inicio + 25);
+      if (!moverInicio && fin - inicio > 25) inicio = Math.max(0, fin - 25);
+      if (fin <= inicio) fin = Math.min(total, inicio + 0.1);
+      rInicio.value = inicio;
+      rFin.value = fin;
+      rFin.min = Math.min(total, inicio + 0.1);
+      rFin.max = Math.min(total, inicio + 25);
+      rInicio.max = Math.max(0, fin - 0.1);
+      vInicio.textContent = inicio.toFixed(1) + " s";
+      vFin.textContent = fin.toFixed(1) + " s";
+      duracionTexto.textContent = "Duración: " + (fin - inicio).toFixed(1) + " segundos";
+      preview.currentTime = inicio;
+    };
+    rInicio.addEventListener("input", () => actualizar(true));
+    rFin.addEventListener("input", () => actualizar(false));
+    preview.addEventListener("timeupdate", () => {
+      if (preview.currentTime >= fin) {
+        preview.pause();
+        preview.currentTime = inicio;
+      }
+    });
+    modal.querySelector("#cancelar-recorte").onclick = () => {
+      modal.remove();
+      input.value = "";
+      URL.revokeObjectURL(tempUrl);
+    };
+    modal.querySelector("#confirmar-recorte").onclick = () => {
+      if (fin <= inicio || fin - inicio > 25) {
+        alert("El fragmento debe durar entre 0,1 y 25 segundos.");
+        return;
+      }
+      form.querySelector('[name="inicio_video"]').value = String(inicio);
+      form.querySelector('[name="fin_video"]').value = String(fin);
+      modal.remove();
+      URL.revokeObjectURL(tempUrl);
+      form.submit();
+    };
+  } catch (e) {
+    alert("No se pudo leer la duración del vídeo en este dispositivo.");
+    input.value = "";
+    URL.revokeObjectURL(tempUrl);
+  }
+}
+</script></body>
     </html>
     """, usuario=usuario, publicaciones=publicaciones,
          seguidores=seguidores, seguidos=seguidos,
