@@ -2224,7 +2224,11 @@ def perfil():
 
     with db() as con:
         usuario = con.execute(
-            "SELECT nombre, email, foto_perfil, portada, biografia, ciudad FROM usuarios WHERE nombre=?",
+            """SELECT nombre, email, foto_perfil, portada, biografia, ciudad,
+                      pertenece_hermandad, hermandad_nombre, hermandad_vinculo,
+                      pertenece_banda, banda_nombre, banda_rol, banda_instrumento,
+                      es_costalero, costalero_hermandad, costalero_paso
+               FROM usuarios WHERE nombre=?""",
             (nombre,)
         ).fetchone()
 
@@ -2451,6 +2455,25 @@ def perfil():
               <p>👤 {{ usuario['nombre'] }}</p>
               <p>🕊️ Comunidad COFRADES</p>
               <p class="bio">{{ usuario['biografia'] or 'Añade una biografía para presentarte.' }}</p>
+
+              {% if usuario['pertenece_hermandad'] and usuario['hermandad_nombre'] %}
+              <h3>⛪ Hermandad</h3>
+              <p>{{ usuario['hermandad_nombre'] }}</p>
+              {% if usuario['hermandad_vinculo'] %}<p>{{ usuario['hermandad_vinculo'] }}</p>{% endif %}
+              {% endif %}
+
+              {% if usuario['pertenece_banda'] and usuario['banda_nombre'] %}
+              <h3>🎺 Banda o formación musical</h3>
+              <p>{{ usuario['banda_nombre'] }}</p>
+              {% if usuario['banda_rol'] %}<p>{{ usuario['banda_rol'] }}</p>{% endif %}
+              {% if usuario['banda_instrumento'] %}<p>Instrumento: {{ usuario['banda_instrumento'] }}</p>{% endif %}
+              {% endif %}
+
+              {% if usuario['es_costalero'] and (usuario['costalero_hermandad'] or usuario['costalero_paso']) %}
+              <h3>⚒️ Costalería</h3>
+              {% if usuario['costalero_hermandad'] %}<p>{{ usuario['costalero_hermandad'] }}</p>{% endif %}
+              {% if usuario['costalero_paso'] %}<p>Paso: {{ usuario['costalero_paso'] }}</p>{% endif %}
+              {% endif %}
             </div>
 
             <div class="tarjeta" id="amigos">
@@ -2822,7 +2845,11 @@ def perfil_publico(nombre):
 
     with db() as con:
         usuario = con.execute(
-            "SELECT nombre, foto_perfil, portada, biografia, ciudad FROM usuarios WHERE nombre=?",
+            """SELECT nombre, foto_perfil, portada, biografia, ciudad,
+                      pertenece_hermandad, hermandad_nombre, hermandad_vinculo,
+                      pertenece_banda, banda_nombre, banda_rol, banda_instrumento,
+                      es_costalero, costalero_hermandad, costalero_paso
+               FROM usuarios WHERE nombre=?""",
             (nombre,)
         ).fetchone()
 
@@ -2921,6 +2948,25 @@ def perfil_publico(nombre):
         <h1>{{ usuario['nombre'] }}</h1>
         {% if usuario['ciudad'] %}<p>📍 {{ usuario['ciudad'] }}</p>{% endif %}
         <p class="bio">{{ usuario['biografia'] or "Todavía no ha escrito su biografía." }}</p>
+
+        {% if usuario['pertenece_hermandad'] and usuario['hermandad_nombre'] %}
+        <h2>⛪ Hermandad</h2>
+        <p>{{ usuario['hermandad_nombre'] }}</p>
+        {% if usuario['hermandad_vinculo'] %}<p>{{ usuario['hermandad_vinculo'] }}</p>{% endif %}
+        {% endif %}
+
+        {% if usuario['pertenece_banda'] and usuario['banda_nombre'] %}
+        <h2>🎺 Banda o formación musical</h2>
+        <p>{{ usuario['banda_nombre'] }}</p>
+        {% if usuario['banda_rol'] %}<p>{{ usuario['banda_rol'] }}</p>{% endif %}
+        {% if usuario['banda_instrumento'] %}<p>Instrumento: {{ usuario['banda_instrumento'] }}</p>{% endif %}
+        {% endif %}
+
+        {% if usuario['es_costalero'] and (usuario['costalero_hermandad'] or usuario['costalero_paso']) %}
+        <h2>⚒️ Costalería</h2>
+        {% if usuario['costalero_hermandad'] %}<p>{{ usuario['costalero_hermandad'] }}</p>{% endif %}
+        {% if usuario['costalero_paso'] %}<p>Paso: {{ usuario['costalero_paso'] }}</p>{% endif %}
+        {% endif %}
 
         {% if actual == usuario['nombre'] %}
             <a class="boton" href="/perfil">Editar mi perfil</a>
@@ -3112,7 +3158,11 @@ def mostrar_editar_perfil():
 
     with db() as con:
         usuario = con.execute(
-            "SELECT nombre, foto_perfil, portada, biografia, ciudad, anio_nacimiento FROM usuarios WHERE nombre=?",
+            """SELECT nombre, foto_perfil, portada, biografia, ciudad, anio_nacimiento,
+                      pertenece_hermandad, hermandad_nombre, hermandad_vinculo,
+                      pertenece_banda, banda_nombre, banda_rol, banda_instrumento,
+                      es_costalero, costalero_hermandad, costalero_paso
+               FROM usuarios WHERE nombre=?""",
             (session["usuario"],)
         ).fetchone()
 
@@ -3132,7 +3182,7 @@ def mostrar_editar_perfil():
         .caja{max-width:680px;margin:25px auto;background:#21182c;border:1px solid #49344f;border-radius:16px;padding:22px}
         h1{color:#d6b36a}
         label{display:block;margin:18px 0 8px;font-weight:bold}
-        textarea,input{width:100%;padding:13px;border:1px solid #654b70;border-radius:9px;background:#17111f;color:white}
+        textarea,input,select{width:100%;padding:13px;border:1px solid #654b70;border-radius:9px;background:#17111f;color:white}
         textarea{min-height:110px}
         .foto-actual{max-width:100%;max-height:200px;object-fit:cover;border-radius:12px;margin:8px 0;display:block}
         .botones{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
@@ -3147,6 +3197,41 @@ def mostrar_editar_perfil():
         <form method="POST" action="/editar_perfil" enctype="multipart/form-data">
           <label>Biografía</label>
           <textarea name="biografia" maxlength="500" placeholder="Cuéntale a la comunidad quién eres...">{{ usuario['biografia'] or '' }}</textarea>
+
+          <h2 style="color:#d6b36a;margin-top:28px">✝️ Mi ficha cofrade</h2>
+          <p style="color:#cbbbd5;font-size:13px">Estos datos son opcionales. Solo se mostrarán públicamente los apartados que actives y completes.</p>
+
+          <label>¿Perteneces a alguna hermandad?</label>
+          <select name="pertenece_hermandad">
+            <option value="no" {% if not usuario['pertenece_hermandad'] %}selected{% endif %}>No</option>
+            <option value="si" {% if usuario['pertenece_hermandad'] %}selected{% endif %}>Sí</option>
+          </select>
+          <label>Nombre de la hermandad</label>
+          <input name="hermandad_nombre" maxlength="150" value="{{ usuario['hermandad_nombre'] or '' }}" placeholder="Ej.: Hermandad de la Macarena">
+          <label>¿Qué relación tienes con ella?</label>
+          <input name="hermandad_vinculo" maxlength="150" value="{{ usuario['hermandad_vinculo'] or '' }}" placeholder="Ej.: hermano, nazareno, devoto...">
+
+          <label>¿Perteneces a una banda o formación musical?</label>
+          <select name="pertenece_banda">
+            <option value="no" {% if not usuario['pertenece_banda'] %}selected{% endif %}>No</option>
+            <option value="si" {% if usuario['pertenece_banda'] %}selected{% endif %}>Sí</option>
+          </select>
+          <label>Nombre de la banda o formación</label>
+          <input name="banda_nombre" maxlength="150" value="{{ usuario['banda_nombre'] or '' }}" placeholder="Nombre de la formación">
+          <label>Función en la formación</label>
+          <input name="banda_rol" maxlength="100" value="{{ usuario['banda_rol'] or '' }}" placeholder="Ej.: músico, director, componente...">
+          <label>Instrumento</label>
+          <input name="banda_instrumento" maxlength="100" value="{{ usuario['banda_instrumento'] or '' }}" placeholder="Ej.: corneta, trompeta, tambor...">
+
+          <label>¿Eres costalero?</label>
+          <select name="es_costalero">
+            <option value="no" {% if not usuario['es_costalero'] %}selected{% endif %}>No</option>
+            <option value="si" {% if usuario['es_costalero'] %}selected{% endif %}>Sí</option>
+          </select>
+          <label>Hermandad de la que eres costalero</label>
+          <input name="costalero_hermandad" maxlength="150" value="{{ usuario['costalero_hermandad'] or '' }}">
+          <label>Paso que llevas</label>
+          <input name="costalero_paso" maxlength="150" value="{{ usuario['costalero_paso'] or '' }}" placeholder="Nombre del paso">
 
           <h2 style="color:#d6b36a;margin-top:28px">Datos para recuperar tu cuenta</h2>
           <p style="color:#cbbbd5;font-size:13px">Estos datos son privados. No se mostrarán en tu perfil público. Para activar o actualizar la recuperación, completa los tres campos.</p>
@@ -3195,6 +3280,25 @@ def editar_perfil():
     anio_texto = request.form.get("anio_nacimiento", "").strip()
     respuesta = request.form.get("respuesta_seguridad", "").strip().casefold()
 
+    pertenece_hermandad = request.form.get("pertenece_hermandad") == "si"
+    hermandad_nombre = request.form.get("hermandad_nombre", "").strip()[:150]
+    hermandad_vinculo = request.form.get("hermandad_vinculo", "").strip()[:150]
+
+    pertenece_banda = request.form.get("pertenece_banda") == "si"
+    banda_nombre = request.form.get("banda_nombre", "").strip()[:150]
+    banda_rol = request.form.get("banda_rol", "").strip()[:100]
+    banda_instrumento = request.form.get("banda_instrumento", "").strip()[:100]
+
+    es_costalero = request.form.get("es_costalero") == "si"
+    costalero_hermandad = request.form.get("costalero_hermandad", "").strip()[:150]
+    costalero_paso = request.form.get("costalero_paso", "").strip()[:150]
+
+    datos_cofrades = any(
+        campo in request.form for campo in (
+            "pertenece_hermandad", "pertenece_banda", "es_costalero"
+        )
+    )
+
     datos_recuperacion = bool(ciudad or anio_texto or respuesta)
     anio = None
 
@@ -3218,7 +3322,7 @@ def editar_perfil():
             nombre = guardar_en_cloudinary(archivo)
             cambios[campo] = nombre
 
-    if cambios or biografia is not None or datos_recuperacion:
+    if cambios or biografia is not None or datos_recuperacion or datos_cofrades:
         with db() as con:
             if biografia is not None:
                 con.execute(
@@ -3233,6 +3337,21 @@ def editar_perfil():
                        WHERE nombre=?""",
                     (
                         ciudad, anio, generate_password_hash(respuesta),
+                        session["usuario"]
+                    )
+                )
+
+            if datos_cofrades:
+                con.execute(
+                    """UPDATE usuarios SET
+                       pertenece_hermandad=?, hermandad_nombre=?, hermandad_vinculo=?,
+                       pertenece_banda=?, banda_nombre=?, banda_rol=?, banda_instrumento=?,
+                       es_costalero=?, costalero_hermandad=?, costalero_paso=?
+                       WHERE nombre=?""",
+                    (
+                        pertenece_hermandad, hermandad_nombre, hermandad_vinculo,
+                        pertenece_banda, banda_nombre, banda_rol, banda_instrumento,
+                        es_costalero, costalero_hermandad, costalero_paso,
                         session["usuario"]
                     )
                 )
