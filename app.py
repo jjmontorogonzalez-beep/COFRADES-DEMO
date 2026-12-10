@@ -80,6 +80,7 @@ with db() as con:
     con.execute("ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS telefono TEXT")
     con.execute("ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS ciudad TEXT")
     con.execute("ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS anio_nacimiento INTEGER")
+    con.execute("ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS nombre_completo TEXT")
     con.execute("ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS respuesta_seguridad_hash TEXT")
     con.execute("""
         CREATE TABLE IF NOT EXISTS intentos_recuperacion (
@@ -2007,6 +2008,7 @@ def inicio():
 def registro():
     if request.method == "POST":
         nombre = request.form.get("nombre", "").strip()
+        nombre_completo = request.form.get("nombre_completo", "").strip()
         email = request.form.get("email", "").strip().lower()
         telefono = request.form.get("telefono", "").strip()
         ciudad = request.form.get("ciudad", "").strip()
@@ -2018,6 +2020,8 @@ def registro():
         except ValueError:
             return "Introduce un año válido. <a href='/registro'>Volver</a>"
 
+        if not nombre_completo:
+            return "Introduce tu nombre completo. <a href='/registro'>Volver</a>"
         if not nombre or not email or not telefono or not ciudad or len(respuesta) < 2:
             return "Completa todos los datos obligatorios. <a href='/registro'>Volver</a>"
         if anio < 1900 or anio > datetime.now().year:
@@ -2042,11 +2046,12 @@ def registro():
                 nombre_portada = guardar_foto(archivo_portada)
                 con.execute(
                     """INSERT INTO usuarios
-                    (nombre,email,password,foto_perfil,portada,telefono,
-                     ciudad,anio_nacimiento,respuesta_seguridad_hash)
-                    VALUES(?,?,?,?,?,?,?,?,?)""",
+                    (nombre,nombre_completo,email,password,foto_perfil,portada,
+                     telefono,ciudad,anio_nacimiento,respuesta_seguridad_hash)
+                    VALUES(?,?,?,?,?,?,?,?,?,?)""",
                     (
-                        nombre, email, generate_password_hash(password),
+                        nombre, nombre_completo, email,
+                        generate_password_hash(password),
                         nombre_perfil, nombre_portada, telefono, ciudad,
                         anio, generate_password_hash(respuesta)
                     )
@@ -2058,24 +2063,66 @@ def registro():
             return str(e) + " <a href='/registro'>Volver</a>"
 
     return """
-    <body style="background:#111;color:white;font-family:Arial;padding:20px">
-    <h1 style="color:#d6b36a">Crear cuenta COFRADES</h1>
-    <form method="POST" enctype="multipart/form-data">
-    <p>Usuario</p><input name="nombre" required>
-    <p>Correo</p><input name="email" type="email" required>
-    <p>Teléfono</p><input name="telefono" type="tel" required>
-    <p>Ciudad</p><input name="ciudad" required>
-    <p>Año de nacimiento</p><input name="anio_nacimiento" type="number" min="1900" max="2026" required>
-    <p>Pregunta de seguridad: ¿En qué ciudad nació tu madre?</p>
-    <input name="respuesta_seguridad" autocomplete="off" required>
-    <p>Foto de perfil</p><input type="file" name="foto_perfil" accept="image/*">
-    <p>Foto de portada</p><input type="file" name="portada" accept="image/*">
-    <p>Contraseña (mínimo 8 caracteres)</p>
-    <input name="password" type="password" minlength="8" required>
-    <p><button type="submit">Registrarme</button></p>
-    </form><a href="/">Volver</a></body>
-    """
-
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro COFRADES</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px 12px 40px;min-height:100vh;background:radial-gradient(ellipse at top,#382044,#1b1024 55%,#09060d);font-family:Arial,sans-serif;color:white}
+main{max-width:680px;margin:auto}
+header{text-align:center;margin:15px 0 25px}
+.logo{font:bold clamp(35px,8vw,54px) Georgia,serif;color:#e5bd69;letter-spacing:3px}
+h1{font-size:25px;margin:12px 0 8px}
+header p{color:#d2c2d8;line-height:1.5}
+.panel{background:linear-gradient(145deg,#281630,#140d1b);border:2px solid #c69b4c;border-radius:22px;padding:25px;box-shadow:0 15px 45px #0009}
+.seccion{color:#e5bd69;font-size:17px;font-weight:bold;margin:22px 0 13px;padding-bottom:9px;border-bottom:1px solid #74552f}
+.seccion:first-child{margin-top:0}
+.campo{margin-bottom:15px}
+label{display:block;font-size:13px;font-weight:bold;color:#ead9b5;margin-bottom:7px}
+input{width:100%;padding:14px 13px;border-radius:10px;border:1px solid #a99aab;background:#fff;color:#24152d;font-size:16px;outline:none}
+input:focus{border:2px solid #d6ad5c;box-shadow:0 0 0 3px #d6ad5c30}
+input[type=file]{font-size:13px;padding:11px}
+.nota{font-size:12px;color:#c9b8d0;line-height:1.5}
+.boton{width:100%;padding:16px;margin-top:12px;border:0;border-radius:30px;background:linear-gradient(180deg,#f3d17e,#c18b32);color:#211329;font-size:18px;font-weight:900;box-shadow:0 5px 0 #80551e;cursor:pointer}
+.volver{text-align:center;margin-top:23px;color:#d9c9df}
+.volver a{color:#f0c66c;font-weight:bold}
+@media(max-width:480px){body{padding:15px 10px 30px}.panel{padding:18px 14px;border-radius:17px}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo">✝ COFRADES</div>
+<h1>Únete a nuestra comunidad</h1>
+<p>Crea tu cuenta y vive la Semana Santa desde dentro.</p>
+</header>
+<section class="panel">
+<form method="POST" enctype="multipart/form-data">
+<div class="seccion">♙ DATOS PERSONALES</div>
+<div class="campo"><label>Nombre completo *</label><input name="nombre_completo" autocomplete="name" placeholder="Tu nombre y apellidos" required></div>
+<div class="campo"><label>Nombre de usuario *</label><input name="nombre" autocomplete="username" placeholder="El nombre que verán los demás" required></div>
+<div class="campo"><label>Correo electrónico *</label><input name="email" type="email" autocomplete="email" required></div>
+<div class="campo"><label>Teléfono *</label><input name="telefono" type="tel" autocomplete="tel" required></div>
+<div class="campo"><label>Ciudad *</label><input name="ciudad" required></div>
+<div class="campo"><label>Año de nacimiento *</label><input name="anio_nacimiento" type="number" min="1900" max="2026" required></div>
+<div class="seccion">▧ PERSONALIZA TU PERFIL</div>
+<div class="campo"><label>Fotografía de perfil</label><input type="file" name="foto_perfil" accept="image/*"></div>
+<div class="campo"><label>Fotografía de portada</label><input type="file" name="portada" accept="image/*"></div>
+<p class="nota">Puedes añadir tus fotografías ahora o más adelante.</p>
+<div class="seccion">♢ SEGURIDAD DE TU CUENTA</div>
+<div class="campo"><label>¿En qué ciudad nació tu madre? *</label><input name="respuesta_seguridad" autocomplete="off" required></div>
+<div class="campo"><label>Contraseña (mínimo 8 caracteres) *</label><input name="password" type="password" minlength="8" autocomplete="new-password" required></div>
+<button class="boton" type="submit">✚ CREAR MI CUENTA</button>
+</form>
+<div class="volver">¿Ya tienes cuenta? <a href="/">Inicia sesión</a></div>
+</section>
+</main>
+</body>
+</html>
+"""
 
 @app.route("/recuperar-cuenta", methods=["GET","POST"])
 def recuperar_cuenta():
