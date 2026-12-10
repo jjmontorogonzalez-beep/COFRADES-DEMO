@@ -747,6 +747,26 @@ footer{text-align:center;color:#a99aaf;padding:20px}
 .password-eye{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:45px;height:42px;padding:5px;border:0;background:transparent;color:#d6b36a;font-size:21px}
 .busqueda-global{display:flex;align-items:center;gap:7px}
 .busqueda-global input{background:#241a31;color:#fff;border:1px solid #665477;border-radius:25px;padding:12px 17px}
+
+.busqueda-global button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 48px;
+  width:48px;
+  height:48px;
+  padding:0;
+  box-sizing:border-box;
+  line-height:1;
+  text-align:center;
+  border:0;
+  border-radius:50%;
+  background:#d6b36a;
+  color:#21182c;
+  font-size:26px;
+  font-weight:bold;
+}
+
 @media(max-width:720px){
 .busqueda-global{
   display:flex !important;
@@ -757,7 +777,7 @@ footer{text-align:center;color:#a99aaf;padding:20px}
 }
 .busqueda-global input{flex:1;min-width:0;padding:10px 12px}
 .busqueda-global button{
-  display:block;border:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;line-height:1;padding:0;box-sizing:border-box;border:0;border-radius:50%;
   width:42px;height:42px;background:#d6b36a;
   color:#21182c;font-size:23px;font-weight:bold;
 }
@@ -978,7 +998,7 @@ fill="none" stroke-width="4"/>
 <nav>
 <a href="/"><span class="nav-icon">⌂</span>Inicio</a>
 <a href="/perfil"><span class="nav-icon">♙</span>Mi perfil</a>
-<a href="/buscar"><span class="nav-icon">⌕</span>Buscar cofrades</a>
+<a href="/buscar"><span class="nav-icon">⌕</span>Cofrades</a>
 <a href="/notificaciones" class="enlace-campana" aria-label="Notificaciones">
 <span class="nav-icon">♧</span>Notificaciones
 {% if notificaciones_pendientes %}<span class="contador-campana">{{ notificaciones_pendientes }}</span>{% endif %}
