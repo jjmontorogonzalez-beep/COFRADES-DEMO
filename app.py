@@ -2522,6 +2522,14 @@ def subir_historia_perfil():
 
 
 
+@app.route("/historias/ver/<nombre>/<int:hid>")
+def redirigir_historias_antiguas(nombre, hid):
+    from urllib.parse import quote
+    return redirect(
+        f"/historias/usuario/{quote(nombre, safe='')}/{hid}"
+    )
+
+
 @app.route("/historias/usuario/<nombre>")
 @app.route("/historias/usuario/<nombre>/<int:hid>")
 def ver_historias_usuario(nombre, hid=None):
