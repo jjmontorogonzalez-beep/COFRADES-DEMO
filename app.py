@@ -1453,12 +1453,12 @@ font-size:19px;animation:humoSube 2s infinite}
 </div>
 
 {% else %}
-<div class="card welcome">
-<h2>Bienvenido a COFRADES</h2>
-<p>La comunidad de la Semana Santa.</p>
-<p style="color:#d6b36a;font-size:19px;font-weight:bold;text-align:center">
-✝ {{ total_usuarios }} usuarios COFRADES
-</p>
+<div class="card welcome" style="text-align:center;padding:22px 15px">
+  <div style="font-size:30px;color:#d6b36a;margin-bottom:5px">✝</div>
+  <h2 style="margin:3px 0;font-size:20px">COFRADES</h2>
+  <p style="font-size:11px;color:#c8b9d0;margin:3px 0">La comunidad de la Semana Santa</p>
+  <p style="font-size:10px;color:#d6b36a;margin:8px 0 2px">SOMOS</p>
+  <p style="font-size:11px;color:#ffffff;margin:2px 0">{{ total_usuarios }} USUARIOS COFRADES</p>
 </div>
 <div class="card">
 <h2>Iniciar sesión</h2>
@@ -3874,7 +3874,9 @@ onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
 </div>
 
                 <div class="comments-list">
+                  {% for c in p['comentarios'] %}
                   <div class="muted"><strong>{{c['usuario']}}</strong>: {{c['mensaje']}}</div>
+                  {% endfor %}
                 </div>
               </div>
               {% endif %}
