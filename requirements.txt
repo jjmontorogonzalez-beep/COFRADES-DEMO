@@ -3,3 +3,4 @@ gunicorn
 psycopg[binary]>=3.2,<4
 cloudinary
 python-dotenv
+Authlib>=1.3,<2

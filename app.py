@@ -2746,6 +2746,15 @@ body{margin:0;background:#08070b;color:white;font-family:Arial,sans-serif}
 #panel-bombos{display:none;position:absolute;z-index:21;left:10px;right:10px;bottom:70px;max-height:45%;overflow:auto;background:#211a29;border:1px solid #d9b66e;border-radius:14px;padding:14px}
 #panel-bombos h3{margin:0 0 10px;color:#e5c477}
 #total-bombos{font-weight:bold;color:#f5d783;margin:10px 0}
+#panel-vistas{display:none;position:absolute;z-index:22;left:10px;right:10px;bottom:70px;max-height:45%;overflow:auto;background:#211a29;border:1px solid #d9b66e;border-radius:14px;padding:14px}
+#panel-vistas h3{margin:0 0 10px;color:#e5c477}
+#total-vistas{font-weight:bold;color:#f5d783;margin:10px 0}
+.vista-persona{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff25}
+.vista-persona img,.vista-fallback{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:0 0 38px}
+.vista-fallback{display:grid;place-items:center;background:#68447b;font-weight:bold}
+.vista-datos{display:flex;flex-direction:column;gap:3px}
+.vista-datos span{font-size:12px;color:#ccc}
+#cerrar-vistas{float:right;background:none;color:white;border:0;font-size:20px}
 </style>
 </head>
 <body>
@@ -2775,6 +2784,12 @@ body{margin:0;background:#08070b;color:white;font-family:Arial,sans-serif}
   <div id="total-bombos"></div>
   <div id="lista-bombos"></div>
  </div>
+ <div id="panel-vistas">
+  <button id="cerrar-vistas" onclick="cerrarVisualizaciones()">×</button>
+  <h3>👁️ Personas que han visto mi historia</h3>
+  <div id="total-vistas"></div>
+  <div id="lista-vistas"></div>
+ </div>
  <div id="bombos-flotantes" aria-hidden="true"></div>
  <div id="acciones">
   <input id="comentario" maxlength="1000" placeholder="Responder a esta historia...">
@@ -2782,11 +2797,13 @@ body{margin:0;background:#08070b;color:white;font-family:Arial,sans-serif}
   <button id="tambor" onclick="reaccionar()">🥁</button>
   <button id="ver-comentarios" onclick="verComentarios()" style="display:none">💬</button>
   <button id="ver-bombos" onclick="verBombos()" style="display:none">🥁 Mis bombos</button>
+  <button id="ver-vistas" onclick="verVisualizaciones()" style="display:none">👁️ 0</button>
  </div>
 </div>
 <script>
 const historias={{ historias_json|tojson }};
 const actual={{ actual|tojson }};
+const visualizaciones={{ visualizaciones|tojson }};
 let indice={{ inicio }}, temporizador=null, animacion=null, inicioTiempo=0;
 const DURACION=25000;
 let escala=1, dx=0, dy=0, distanciaInicial=0, escalaInicial=1, xInicial=0, yInicial=0;
@@ -2855,6 +2872,11 @@ function mostrar(){
  document.getElementById('contador').textContent=`${indice+1} / ${historias.length}`;
  document.getElementById('ver-comentarios').style.display=h.usuario===actual?'block':'none';
  document.getElementById('ver-bombos').style.display=h.usuario===actual?'block':'none';
+ const botonVistas=document.getElementById('ver-vistas');
+ const personasVistas=visualizaciones[String(h.id)]||[];
+ botonVistas.style.display=h.usuario===actual?'block':'none';
+ botonVistas.textContent='👁️ '+personasVistas.length;
+ document.getElementById('panel-vistas').style.display='none';
  document.getElementById('panel-bombos').style.display='none';
  document.getElementById('panel-comentarios').style.display='none';
  document.getElementById('barras').innerHTML=historias.map((x,i)=>`<div class="barra"><span style="width:${i<indice?'100%':'0%'}"></span></div>`).join('');
@@ -3004,6 +3026,58 @@ function cerrarBombos(){
  document.getElementById('panel-bombos').style.display='none';
 }
 function cerrarComentarios(){document.getElementById('panel-comentarios').style.display='none';}
+
+function verVisualizaciones(){
+ const h=historias[indice];
+ const personas=visualizaciones[String(h.id)]||[];
+ const panel=document.getElementById('panel-vistas');
+ const lista=document.getElementById('lista-vistas');
+ const total=document.getElementById('total-vistas');
+
+ panel.style.display='block';
+ lista.innerHTML='';
+ const visitas=personas.reduce((s,p)=>s+Number(p.veces||0),0);
+ total.textContent=personas.length+' personas · '+visitas+' visualizaciones';
+
+ if(!personas.length){
+  lista.textContent='Todavía nadie ha visto esta historia.';
+  return;
+ }
+
+ personas.forEach(persona=>{
+  const fila=document.createElement('div');
+  fila.className='vista-persona';
+
+  if(persona.avatar){
+   const img=document.createElement('img');
+   img.src=persona.avatar;
+   img.alt='';
+   fila.appendChild(img);
+  }else{
+   const inicial=document.createElement('div');
+   inicial.className='vista-fallback';
+   inicial.textContent=(persona.usuario||'?').charAt(0).toUpperCase();
+   fila.appendChild(inicial);
+  }
+
+  const datos=document.createElement('div');
+  datos.className='vista-datos';
+
+  const nombre=document.createElement('strong');
+  nombre.textContent=persona.usuario;
+
+  const numero=document.createElement('span');
+  numero.textContent=Number(persona.veces||0)+' visitas';
+
+  datos.append(nombre,numero);
+  fila.appendChild(datos);
+  lista.appendChild(fila);
+ });
+}
+
+function cerrarVisualizaciones(){
+ document.getElementById('panel-vistas').style.display='none';
+}
 mostrar();
 </script>
 </body></html>
