@@ -3011,6 +3011,79 @@ mostrar();
        nombre=nombre, visualizaciones=visualizaciones)
 
 
+@app.route("/historia/eliminar/<int:hid>", methods=["POST"])
+def eliminar_historia(hid):
+    from urllib.parse import quote
+
+    actual = session.get("usuario")
+    if not actual:
+        return redirect("/")
+
+    siguiente = None
+
+    with db() as con:
+        historia = con.execute(
+            "SELECT id, usuario FROM historias WHERE id=?",
+            (hid,)
+        ).fetchone()
+
+        if not historia:
+            return "La historia no existe.", 404
+
+        if historia["usuario"] != actual:
+            return "No tienes permiso para borrar esta historia.", 403
+
+        filas = con.execute("""
+            SELECT id, usuario, creado_en
+            FROM historias
+            WHERE expira_en > NOW()
+              AND tipo IN ('imagen','video')
+              AND (
+                usuario=?
+                OR usuario IN (
+                    SELECT seguido FROM seguimientos WHERE seguidor=?
+                )
+              )
+            ORDER BY creado_en ASC, id ASC
+        """, (actual, actual)).fetchall()
+
+        grupos = {}
+        for item in filas:
+            grupos.setdefault(item["usuario"], []).append(item)
+
+        for usuario_grupo in grupos:
+            grupos[usuario_grupo].sort(
+                key=lambda x: (x["creado_en"], x["id"])
+            )
+
+        orden = [actual] if actual in grupos else []
+        otros = [u for u in grupos if u != actual]
+        otros.sort(
+            key=lambda u: (grupos[u][0]["creado_en"], str(u).lower())
+        )
+        orden.extend(otros)
+
+        lista = [item for u in orden for item in grupos[u]]
+
+        for i, item in enumerate(lista):
+            if item["id"] == hid and i + 1 < len(lista):
+                siguiente = lista[i + 1]
+                break
+
+        con.execute(
+            "DELETE FROM historias WHERE id=? AND usuario=?",
+            (hid, actual)
+        )
+
+    if siguiente:
+        destino = quote(siguiente["usuario"], safe="")
+        return redirect(
+            f"/historias/usuario/{destino}/{siguiente['id']}"
+        )
+
+    return redirect("/")
+
+
 @app.route("/historia/<int:hid>/comentar", methods=["POST"])
 def comentar_historia(hid):
     actual = session.get("usuario")
@@ -4150,10 +4223,260 @@ renovarPresenciaPerfil();
 setInterval(renovarPresenciaPerfil, 30000);
 </script>
 <script>
+
+function abrirEditorFotoHistoria(input) {
+ const file = input.files[0];
+ const form = input.form;
+ const url = URL.createObjectURL(file);
+ const img = new Image();
+
+ img.onload = function() {
+  const W=1080, H=1920;
+  let zoom=1;
+  const modal=document.createElement("div");
+  modal.style.cssText="position:fixed;inset:0;z-index:99999;background:#08070bf2;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto";
+  modal.innerHTML=`
+   <section style="width:min(100%,480px);max-height:96dvh;overflow:auto;background:#21182c;color:white;border:1px solid #d6b36a;border-radius:16px;padding:14px;font-family:Arial,sans-serif">
+    <h2 style="color:#f0d48e;margin:0 0 10px">Editar historia</h2>
+    <canvas id="lienzo-historia" width="1080" height="1920" style="display:block;width:auto;max-width:100%;height:auto;max-height:48dvh;margin:auto;background:#000;border-radius:10px"></canvas>
+    <label style="display:block;margin-top:12px">Texto de la historia</label>
+    <textarea id="texto-editor-historia" maxlength="180" placeholder="Escribe algo..." style="width:100%;min-height:65px;box-sizing:border-box;border-radius:9px;padding:10px;font-size:16px"></textarea>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap">
+     <label>Color <input id="color-editor-historia" type="color" value="#ffffff"></label>
+     <label>Tamaño <input id="tamano-editor-historia" type="range" min="38" max="105" value="68"></label>
+    </div>
+    <label style="display:block;margin-top:12px">Posición del texto</label>
+    <select id="posicion-editor-historia" style="width:100%;padding:10px;border-radius:8px">
+     <option value="top">Arriba</option>
+     <option value="center" selected>Centro</option>
+     <option value="bottom">Abajo</option>
+    </select>
+    <label style="display:block;margin-top:12px">Ampliar fotografía</label>
+    <input id="zoom-editor-historia" type="range" min="1" max="2.5" step="0.05" value="1" style="width:100%">
+    <div style="display:flex;gap:10px;justify-content:space-between;margin-top:16px">
+     <button type="button" id="cancelar-editor-historia" style="padding:12px;border:1px solid #aaa;border-radius:9px;background:#392942;color:white">Cancelar</button>
+     <button type="button" id="publicar-editor-historia" style="padding:12px;border:0;border-radius:9px;background:#d6b36a;color:#21182c;font-weight:bold">PUBLICAR HISTORIA</button>
+    </div>
+   </section>`;
+  document.body.appendChild(modal);
+
+  const canvas=modal.querySelector("#lienzo-historia");
+  const ctx=canvas.getContext("2d");
+  const texto=modal.querySelector("#texto-editor-historia");
+  const color=modal.querySelector("#color-editor-historia");
+  const tamano=modal.querySelector("#tamano-editor-historia");
+  const posicion=modal.querySelector("#posicion-editor-historia");
+  const zoomControl=modal.querySelector("#zoom-editor-historia");
+
+  let fotoX=0, fotoY=0;
+  let textoX=W/2, textoY=null, textoMovido=false;
+  let punteros=new Map();
+  let modoGesto="foto";
+  let ultimoX=0, ultimoY=0;
+  let distanciaPinza=0, zoomPinza=1;
+
+  canvas.style.touchAction="none";
+
+  function obtenerLineas(){
+   const contenido=texto.value.trim();
+   if(!contenido)return [];
+   const fuente=Number(tamano.value);
+   ctx.font="bold "+fuente+"px Arial";
+   const palabras=contenido.split(/\s+/);
+   const lineas=[];
+   let linea="";
+   palabras.forEach(palabra=>{
+    const prueba=linea?linea+" "+palabra:palabra;
+    if(ctx.measureText(prueba).width>900 && linea){
+     lineas.push(linea);
+     linea=palabra;
+    }else linea=prueba;
+   });
+   if(linea)lineas.push(linea);
+   return lineas;
+  }
+
+  function dibujar(){
+   ctx.clearRect(0,0,W,H);
+   ctx.fillStyle="#000";
+   ctx.fillRect(0,0,W,H);
+
+   const escala=Math.max(W/img.width,H/img.height)*zoom;
+   const ancho=img.width*escala;
+   const alto=img.height*escala;
+   ctx.drawImage(img,(W-ancho)/2+fotoX,(H-alto)/2+fotoY,ancho,alto);
+
+   const lineas=obtenerLineas();
+   if(!lineas.length)return;
+
+   const fuente=Number(tamano.value);
+   const altoLinea=fuente*1.25;
+   const altoTexto=lineas.length*altoLinea;
+
+   if(textoY===null){
+    textoY=260+altoTexto/2;
+    if(posicion.value==="center")textoY=H/2;
+    if(posicion.value==="bottom")textoY=H-260-altoTexto/2;
+   }
+
+   ctx.font="bold "+fuente+"px Arial";
+   ctx.textAlign="center";
+   ctx.textBaseline="middle";
+   ctx.lineJoin="round";
+   ctx.lineWidth=Math.max(8,fuente*.16);
+   ctx.strokeStyle="rgba(0,0,0,.8)";
+   ctx.fillStyle=color.value;
+
+   lineas.forEach((linea,i)=>{
+    const yy=textoY-altoTexto/2+i*altoLinea+altoLinea/2;
+    ctx.strokeText(linea,textoX,yy,920);
+    ctx.fillText(linea,textoX,yy,920);
+   });
+  }
+
+  function coordenadas(e){
+   const r=canvas.getBoundingClientRect();
+   return {
+    x:(e.clientX-r.left)*W/r.width,
+    y:(e.clientY-r.top)*H/r.height
+   };
+  }
+
+  function textoDebajo(x,y){
+   const lineas=obtenerLineas();
+   if(!lineas.length)return false;
+   const fuente=Number(tamano.value);
+   const alto=lineas.length*fuente*1.25;
+   ctx.font="bold "+fuente+"px Arial";
+   const ancho=Math.max(...lineas.map(l=>ctx.measureText(l).width));
+   return x>=textoX-ancho/2-35 && x<=textoX+ancho/2+35 &&
+          y>=textoY-alto/2-35 && y<=textoY+alto/2+35;
+  }
+
+  canvas.addEventListener("pointerdown",e=>{
+   e.preventDefault();
+   canvas.setPointerCapture(e.pointerId);
+   const p=coordenadas(e);
+   punteros.set(e.pointerId,p);
+
+   if(punteros.size===1){
+    modoGesto=textoDebajo(p.x,p.y)?"texto":"foto";
+    ultimoX=p.x;
+    ultimoY=p.y;
+   }else if(punteros.size===2){
+    const puntos=[...punteros.values()];
+    distanciaPinza=Math.hypot(puntos[0].x-puntos[1].x,puntos[0].y-puntos[1].y);
+    zoomPinza=zoom;
+    modoGesto="zoom";
+   }
+  });
+
+  canvas.addEventListener("pointermove",e=>{
+   if(!punteros.has(e.pointerId))return;
+   e.preventDefault();
+   punteros.set(e.pointerId,coordenadas(e));
+
+   if(punteros.size===1){
+    const p=punteros.get(e.pointerId);
+    const dx=p.x-ultimoX, dy=p.y-ultimoY;
+    if(modoGesto==="texto"){
+     textoX=Math.max(50,Math.min(W-50,textoX+dx));
+     textoY=Math.max(80,Math.min(H-80,textoY+dy));
+     textoMovido=true;
+    }else{
+     fotoX+=dx;
+     fotoY+=dy;
+    }
+    ultimoX=p.x;
+    ultimoY=p.y;
+    dibujar();
+   }else if(punteros.size===2){
+    const puntos=[...punteros.values()];
+    const d=Math.hypot(puntos[0].x-puntos[1].x,puntos[0].y-puntos[1].y);
+    zoom=Math.max(1,Math.min(3,zoomPinza*d/Math.max(1,distanciaPinza)));
+    zoomControl.value=zoom;
+    dibujar();
+   }
+  });
+
+  function soltarPuntero(e){
+   punteros.delete(e.pointerId);
+  }
+  canvas.addEventListener("pointerup",soltarPuntero);
+  canvas.addEventListener("pointercancel",soltarPuntero);
+
+  zoomControl.addEventListener("input",()=>{
+   zoom=Number(zoomControl.value);
+   dibujar();
+  });
+
+  posicion.addEventListener("change",()=>{
+   if(!textoMovido)textoY=null;
+   dibujar();
+  });
+
+  [texto,color,tamano,posicion,zoomControl].forEach(control=>{
+   control.addEventListener("input",dibujar);
+  });
+
+  dibujar();
+
+  modal.querySelector("#cancelar-editor-historia").onclick=()=>{
+   modal.remove();
+   input.value="";
+   URL.revokeObjectURL(url);
+  };
+
+  modal.querySelector("#publicar-editor-historia").onclick=()=>{
+   const boton=modal.querySelector("#publicar-editor-historia");
+   boton.disabled=true;
+   boton.textContent="Preparando fotografía...";
+
+   canvas.toBlob(blob=>{
+    if(!blob){
+     boton.disabled=false;
+     boton.textContent="PUBLICAR HISTORIA";
+     alert("No se pudo preparar la fotografía.");
+     return;
+    }
+
+    try{
+     const nuevoArchivo=new File(
+      [blob],
+      file.name.replace(/\.[^.]+$/,"")+"_cofrades.jpg",
+      {type:"image/jpeg"}
+     );
+     const transferencia=new DataTransfer();
+     transferencia.items.add(nuevoArchivo);
+     input.files=transferencia.files;
+     URL.revokeObjectURL(url);
+     modal.remove();
+     form.submit();
+    }catch(e){
+     boton.disabled=false;
+     boton.textContent="PUBLICAR HISTORIA";
+     alert("Este navegador no permite preparar el archivo editado.");
+    }
+   },"image/jpeg",0.92);
+  };
+ };
+
+ img.onerror=function(){
+  URL.revokeObjectURL(url);
+  input.value="";
+  alert("No se pudo abrir esta fotografía.");
+ };
+ img.src=url;
+}
+
 async function prepararHistoriaVideo(input) {
   if (!input.files || !input.files.length) return;
   const form = input.form;
   const file = input.files[0];
+  if (file.type.startsWith("image/")) {
+    abrirEditorFotoHistoria(input);
+    return;
+  }
   if (!file.type.startsWith("video/")) {
     form.submit();
     return;
