@@ -1260,15 +1260,21 @@ font-size:19px;animation:humoSube 2s infinite}
 .sugerencias-cofrades h3{color:#f0d99c;margin:0 0 5px;font-size:17px}
 .sugerencias-cofrades p{color:#c8b9d0;font-size:12px;margin:0 0 13px}
 .sugerencias-carrusel{
-  display:flex;gap:12px;overflow-x:auto;
-  padding:5px 2px 12px;scroll-snap-type:x mandatory;
-  -webkit-overflow-scrolling:touch;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:9px;
+  padding:5px 2px 12px;
 }
 .sugerencia-persona{
-  flex:0 0 135px;min-width:0;text-align:center;
-  padding:13px 8px;border:1px solid #594368;
-  border-radius:14px;background:#21172c;
-  scroll-snap-align:start;
+  min-width:0;text-align:center;
+  padding:10px 6px;border:1px solid #594368;
+  border-radius:13px;background:#21172c;
+  transition:transform .25s ease,opacity .25s ease;
+  touch-action:pan-y;
+}
+.sugerencia-persona.swipe-saliendo{
+  opacity:0;
+  transform:translateY(-65px) scale(.88);
 }
 .sugerencia-foto{
   width:67px;height:67px;margin:0 auto 9px;
@@ -1283,23 +1289,21 @@ font-size:19px;animation:humoSube 2s infinite}
   display:block;color:white;font-size:13px;
   overflow-wrap:anywhere;margin-bottom:11px;
 }
-.sugerencia-acciones{display:flex;justify-content:center;gap:5px}
+.sugerencia-acciones{display:flex;justify-content:center}
 .sugerencia-acciones form{margin:0}
-.sugerencia-seguir,.sugerencia-descartar{
-  border:0;border-radius:8px;padding:8px 9px;
-  font-size:11px;font-weight:bold;cursor:pointer;
-}
 .sugerencia-seguir{
+  border:0;border-radius:8px;padding:7px 10px;
+  font-size:11px;font-weight:bold;cursor:pointer;
   background:linear-gradient(110deg,#d6b36a,#f0d99c);
   color:#21182c;
 }
-.sugerencia-descartar{
-  background:#49334f;color:white;border:1px solid #80648b;
-}
+.sugerencia-persona[hidden]{display:none!important;}
 .sugerencias-vacias{color:#c8b9d0;font-size:13px}
 @media(max-width:600px){
   .sugerencias-cofrades{padding:13px}
-  .sugerencia-persona{flex-basis:125px}
+  .sugerencias-carrusel{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .sugerencia-foto{width:58px;height:58px}
+  .sugerencia-persona{padding:10px 5px}
 }
 </style>
 
@@ -1310,7 +1314,8 @@ font-size:19px;animation:humoSube 2s infinite}
   {% if sugerencias %}
   <div class="sugerencias-carrusel">
     {% for s in sugerencias %}
-    <div class="sugerencia-persona">
+    <div class="sugerencia-persona"
+         data-descartar-url="/descartar-sugerencia/{{ s['nombre']|urlencode }}">
       <a href="/usuario/{{ s['nombre']|urlencode }}" style="text-decoration:none">
         {% if s['foto_perfil'] %}
           <img class="sugerencia-foto"
@@ -1342,10 +1347,6 @@ font-size:19px;animation:humoSube 2s infinite}
           <input type="hidden" name="next" value="/">
           <button class="sugerencia-seguir" type="submit">＋ Seguir</button>
         </form>
-        <form method="POST" action="/descartar-sugerencia/{{ s['nombre']|urlencode }}">
-          <button class="sugerencia-descartar" type="submit"
-                  aria-label="Descartar sugerencia">✕</button>
-        </form>
       </div>
     </div>
     {% endfor %}
@@ -1356,6 +1357,76 @@ font-size:19px;animation:humoSube 2s infinite}
     </div>
   {% endif %}
 </div>
+
+<script>
+(function(){
+  const carrusel = document.querySelector(".sugerencias-carrusel");
+  if (!carrusel) return;
+
+  const tarjetas = Array.from(
+    carrusel.querySelectorAll(".sugerencia-persona")
+  );
+
+  tarjetas.forEach((tarjeta, indice) => {
+    tarjeta.hidden = indice >= 4;
+  });
+
+  tarjetas.forEach(tarjeta => {
+    let inicioX = 0;
+    let inicioY = 0;
+
+    tarjeta.addEventListener("touchstart", function(e){
+      if (e.target.closest("button, form")) return;
+      const t = e.touches[0];
+      inicioX = t.clientX;
+      inicioY = t.clientY;
+    }, {passive:true});
+
+    tarjeta.addEventListener("touchend", async function(e){
+      if (e.target.closest("button, form")) return;
+      if (tarjeta.hidden || tarjeta.classList.contains("swipe-saliendo")) return;
+
+      const t = e.changedTouches[0];
+      const desplazamientoY = t.clientY - inicioY;
+      const desplazamientoX = t.clientX - inicioX;
+
+      if (desplazamientoY > -55 ||
+          Math.abs(desplazamientoY) < Math.abs(desplazamientoX) * 1.2) {
+        return;
+      }
+
+      tarjeta.classList.add("swipe-saliendo");
+
+      try {
+        const respuesta = await fetch(tarjeta.dataset.descartarUrl, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {"X-Requested-With":"XMLHttpRequest"}
+        });
+
+        if (!respuesta.ok) throw new Error("No se pudo descartar");
+
+        tarjeta.remove();
+
+        const siguiente = tarjetas.find(
+          otra => otra.isConnected && otra.hidden
+        );
+
+        if (siguiente) {
+          siguiente.hidden = false;
+        } else if (!carrusel.querySelector(".sugerencia-persona")) {
+          const vacio = document.createElement("div");
+          vacio.className = "sugerencias-vacias";
+          vacio.textContent = "¡Has visto todas las sugerencias disponibles!";
+          carrusel.after(vacio);
+        }
+      } catch(error) {
+        tarjeta.classList.remove("swipe-saliendo");
+      }
+    }, {passive:true});
+  });
+})();
+</script>
 
 <style>
 .cofrades-composer{
@@ -2897,6 +2968,7 @@ def reaccionar_historia(hid):
             "SELECT usuario FROM historias WHERE id=? AND expira_en > NOW()",
             (hid,)
         ).fetchone()
+
         if not h:
             return jsonify({"ok": False, "error": "Historia no disponible."}), 404
 
@@ -2906,6 +2978,7 @@ def reaccionar_historia(hid):
                 "SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?",
                 (actual, h["usuario"])
             ).fetchone())
+
         if not permiso:
             return jsonify({"ok": False, "error": "No tienes permiso."}), 403
 
@@ -2920,11 +2993,24 @@ def reaccionar_historia(hid):
                 (hid, actual)
             )
         else:
-            con.execute("""
+            creada = con.execute("""
                 INSERT INTO reacciones_historias(historia_id, usuario, tipo)
                 VALUES(?, ?, 'tambor')
                 ON CONFLICT(historia_id, usuario) DO NOTHING
-            """, (hid, actual))
+                RETURNING id
+            """, (hid, actual)).fetchone()
+
+            if creada and actual != h["usuario"]:
+                con.execute("""
+                    INSERT INTO notificaciones
+                    (destinatario, actor, tipo, historia_id, mensaje)
+                    VALUES(?, ?, 'reaccion_historia', ?, ?)
+                """, (
+                    h["usuario"],
+                    actual,
+                    hid,
+                    f"{actual} ha reaccionado a tu historia."
+                ))
 
         total = con.execute(
             "SELECT COUNT(*) AS total FROM reacciones_historias WHERE historia_id=?",
@@ -2932,6 +3018,7 @@ def reaccionar_historia(hid):
         ).fetchone()["total"]
 
     return jsonify({"ok": True, "total": int(total)})
+
 
 @app.route("/historia/<int:hid>")
 def ver_historia(hid):
@@ -3180,12 +3267,21 @@ def comentar_perfil(nombre):
             ).fetchone()
 
             if existe:
-                con.execute(
-                    """INSERT INTO comentarios_perfil
-                       (perfil, usuario, mensaje)
-                       VALUES (?, ?, ?)""",
-                    (nombre, actual, mensaje)
-                )
+                con.execute("""
+                    INSERT INTO comentarios_perfil (perfil, usuario, mensaje)
+                    VALUES (?, ?, ?)
+                """, (nombre, actual, mensaje))
+
+                if actual != nombre:
+                    con.execute("""
+                        INSERT INTO notificaciones
+                        (destinatario, actor, tipo, mensaje)
+                        VALUES (?, ?, 'comentario_perfil', ?)
+                    """, (
+                        nombre,
+                        actual,
+                        f"{actual} ha comentado en tu perfil."
+                    ))
 
     return redirect("/usuario/" + nombre)
 
@@ -3245,6 +3341,9 @@ def descartar_sugerencia(nombre):
                 (actual, nombre)
             )
 
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return jsonify({"ok": True})
+
     return redirect("/")
 
 
@@ -3254,20 +3353,21 @@ def ver_notificaciones():
         return redirect("/")
 
     with db() as con:
-        filas = con.execute(
-            """SELECT actor,tipo,mensaje,fecha
-               FROM notificaciones
-               WHERE destinatario=?
-               ORDER BY fecha DESC LIMIT 100""",
-            (session["usuario"],)
-        ).fetchall()
+        filas = con.execute("""
+            SELECT id, actor, tipo, mensaje, fecha,
+                   publicacion_id, historia_id
+            FROM notificaciones
+            WHERE destinatario=?
+            ORDER BY fecha DESC
+            LIMIT 100
+        """, (session["usuario"],)).fetchall()
+
         filas = list(filas)
 
-        datos = con.execute(
-            """SELECT nombre_personal, apellidos, dni_hash, fecha_nacimiento
-               FROM usuarios WHERE nombre=?""",
-            (session["usuario"],)
-        ).fetchone()
+        datos = con.execute("""
+            SELECT nombre_personal, apellidos, dni_hash, fecha_nacimiento
+            FROM usuarios WHERE nombre=?
+        """, (session["usuario"],)).fetchone()
 
         if datos and (
             not datos["nombre_personal"]
@@ -3279,7 +3379,9 @@ def ver_notificaciones():
                 "actor": "COFRADES",
                 "tipo": "datos_pendientes",
                 "mensaje": "Actualiza tus datos personales en tu perfil — Pendiente",
-                "fecha": "Pendiente"
+                "fecha": "Pendiente",
+                "publicacion_id": None,
+                "historia_id": None
             })
 
         con.execute(
@@ -3298,28 +3400,43 @@ def ver_notificaciones():
         body{margin:0;padding:20px;background:#100d18;color:#eee;font-family:Arial,sans-serif}
         main{max-width:750px;margin:25px auto}
         .aviso{background:#211a29;border:1px solid #49344f;border-radius:12px;padding:17px;margin:12px 0}
-        h1{color:#e5c477}a{color:#e5c477;text-decoration:none}
+        h1{color:#e5c477}
+        a{color:#e5c477;text-decoration:none}
         .fecha{color:#b7a9bd;font-size:12px}
       </style>
     </head>
-    <body><main>
-      <h1>🔔 Mis notificaciones</h1>
-      <p><a href="/">← Volver al inicio</a></p>
-      {% for n in filas %}
-        <div class="aviso">
-          <strong>{{ n['mensaje'] }}</strong>
-          <p class="fecha">{{ n['fecha'] }}</p>
-          {% if n['tipo'] == 'datos_pendientes' %}
-            <p><a href="/editar_perfil">Completar mis datos personales →</a></p>
-          {% endif %}
-          {% if n['tipo'] == 'comentario_historia' and n.get('historia_id') %}
-            <p><a href="/historias/usuario/{{ session['usuario']|urlencode }}/{{ n['historia_id'] }}">Leer comentarios de mi historia →</a></p>
-          {% endif %}
-        </div>
-      {% else %}
-        <div class="aviso">Todavía no tienes notificaciones.</div>
-      {% endfor %}
-    </main></body></html>
+    <body>
+      <main>
+        <h1>🔔 Mis notificaciones</h1>
+        <p><a href="/">← Volver al inicio</a></p>
+
+        {% for n in filas %}
+          <div class="aviso">
+            <strong>{{ n['mensaje'] }}</strong>
+            <p class="fecha">{{ n['fecha'] }}</p>
+
+            {% if n['tipo'] == 'datos_pendientes' %}
+              <p><a href="/editar_perfil">Completar mis datos personales →</a></p>
+
+            {% elif n['tipo'] in ['like', 'comentario'] and n['publicacion_id'] %}
+              <p><a href="/#publicacion-{{ n['publicacion_id'] }}">Ver publicación →</a></p>
+
+            {% elif n['tipo'] in ['comentario_historia', 'reaccion_historia'] and n['historia_id'] %}
+              <p><a href="/historias/usuario/{{ session['usuario']|urlencode }}/{{ n['historia_id'] }}">Ver mi historia →</a></p>
+
+            {% elif n['tipo'] == 'seguidor' %}
+              <p><a href="/usuario/{{ n['actor']|urlencode }}">Ver perfil de {{ n['actor'] }} →</a></p>
+
+            {% elif n['tipo'] == 'comentario_perfil' %}
+              <p><a href="/usuario/{{ session['usuario']|urlencode }}">Ver mi perfil →</a></p>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="aviso">Todavía no tienes notificaciones.</div>
+        {% endfor %}
+      </main>
+    </body>
+    </html>
     """, filas=filas)
 
 
