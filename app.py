@@ -996,7 +996,23 @@ footer{text-align:center;color:#a99aaf;padding:20px}
 </head>
 <body class="{{ 'autenticado' if usuario else 'invitado' }}" data-cofrade-activo="{{ 1 if usuario else 0 }}">
 <header>
+<div class="marca-cofrades">
 <div class="logo">✝ COFRADES</div>
+{% if usuario %}
+<a href="/notificaciones" class="enlace-campana" aria-label="Notificaciones">
+<span class="nav-icon">♧</span>Notificaciones
+{% if notificaciones_pendientes %}
+<span class="humo-incienso" aria-hidden="true">♨</span>
+<span class="contador-campana">{{ notificaciones_pendientes }}</span>
+{% endif %}
+</a>
+{% endif %}
+</div>
+<style>
+.marca-cofrades{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex-shrink:0}
+.marca-cofrades .enlace-campana{display:inline-flex;align-items:center;gap:5px;color:var(--oro);text-decoration:none;font-size:13px;font-weight:bold}
+@media(max-width:720px){.marca-cofrades{align-items:flex-start}}
+</style>
 {% if usuario %}
 <form class="busqueda-global" action="/buscar" method="GET">
   <input type="search" name="q" placeholder="Buscar en COFRADES..." aria-label="Buscar en COFRADES">
@@ -1070,13 +1086,7 @@ font-size:19px;animation:humoSube 2s infinite}
 @keyframes humoSube{0%{opacity:.35;transform:translateY(4px)}
 60%{opacity:1}100%{opacity:0;transform:translateY(-9px)}}
 </style>
-<a href="/notificaciones" class="enlace-campana" aria-label="Notificaciones">
-<span class="nav-icon">♧</span>Notificaciones
-{% if notificaciones_pendientes %}
-<span class="humo-incienso" aria-hidden="true">♨</span>
-<span class="contador-campana">{{ notificaciones_pendientes }}</span>
-{% endif %}
-</a>
+
 <a href="/salir"><span class="nav-icon">↪</span>Salir</a>
 </nav>
 {% endif %}
