@@ -3745,6 +3745,129 @@ def ver_notificaciones():
     """, filas=filas)
 
 
+
+@app.route("/ranking-cofrades")
+def ranking_cofrades():
+    if not session.get("usuario"):
+        return redirect("/")
+
+    with db() as con:
+        filas = con.execute("""
+            SELECT
+                u.nombre,
+                u.foto_perfil,
+                u.ciudad,
+                COALESCE(l.total, 0) AS likes,
+                COALESCE(c.total, 0) AS comentarios,
+                COALESCE(cp.total, 0) AS comentarios_perfil,
+                (
+                    COALESCE(l.total, 0) * 2 +
+                    COALESCE(c.total, 0) * 3 +
+                    COALESCE(cp.total, 0) * 3
+                ) AS puntos
+            FROM usuarios u
+            LEFT JOIN (
+                SELECT p.usuario AS propietario,
+                       COUNT(*) AS total
+                FROM likes x
+                JOIN publicaciones p
+                  ON p.id = x.publicacion_id
+                WHERE x.usuario <> p.usuario
+                GROUP BY p.usuario
+            ) l ON l.propietario = u.nombre
+            LEFT JOIN (
+                SELECT p.usuario AS propietario,
+                       COUNT(*) AS total
+                FROM comentarios x
+                JOIN publicaciones p
+                  ON p.id = x.publicacion_id
+                WHERE x.usuario <> p.usuario
+                GROUP BY p.usuario
+            ) c ON c.propietario = u.nombre
+            LEFT JOIN (
+                SELECT perfil, COUNT(*) AS total
+                FROM comentarios_perfil
+                WHERE usuario <> perfil
+                GROUP BY perfil
+            ) cp ON cp.perfil = u.nombre
+            ORDER BY puntos DESC, u.nombre ASC
+            LIMIT 100
+        """).fetchall()
+
+    return render_template_string("""
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Ranking COFRADES</title>
+      <style>
+        *{box-sizing:border-box}
+        body{margin:0;background:#100d18;color:#fff;font-family:Arial}
+        .contenedor{max-width:760px;margin:25px auto;padding:18px}
+        h1{color:#e5c477}
+        .subtitulo{color:#cbbbd5}
+        .usuario{
+          display:flex;align-items:center;gap:13px;
+          padding:15px;margin:10px 0;
+          background:linear-gradient(120deg,#30233d,#21182c);
+          border:1px solid #59436a;border-radius:14px;
+        }
+        .puesto{font-size:21px;font-weight:bold;color:#e5c477;min-width:32px}
+        .foto{width:53px;height:53px;border-radius:50%;object-fit:cover}
+        .datos{flex:1;min-width:0}
+        .datos strong{font-size:16px}
+        .datos small{display:block;color:#cbbbd5;margin-top:5px}
+        .puntos{color:#f0d48e;font-weight:bold;text-align:right}
+        .volver{display:inline-block;margin:15px 0;padding:12px 18px;
+          border-radius:9px;background:#d6b36a;color:#21182c;
+          text-decoration:none;font-weight:bold}
+      </style>
+    </head>
+    <body>
+      <main class="contenedor">
+        <h1>🏆 RANKING COFRADES</h1>
+        <p class="subtitulo">
+          Los usuarios más valorados por sus interacciones recibidas.
+        </p>
+
+        {% for u in filas %}
+        <article class="usuario">
+          <span class="puesto">#{{ loop.index }}</span>
+          {% if u['foto_perfil'] %}
+          <img class="foto" src="{{ imagen_url(u['foto_perfil']) }}">
+          {% else %}
+          <span class="foto" style="display:grid;place-items:center;background:#493252">👤</span>
+          {% endif %}
+          <div class="datos">
+            <strong>
+              <a href="/usuario/{{ u['nombre']|urlencode }}"
+                 style="color:#fff;text-decoration:none">
+                {{ u['nombre'] }}
+              </a>
+            </strong>
+            <small>{{ u['ciudad'] or 'Sin ciudad indicada' }}</small>
+            <small>
+              {{ u['likes'] }} me gusta ·
+              {{ u['comentarios'] + u['comentarios_perfil'] }} comentarios
+            </small>
+          </div>
+          <div class="puntos">
+            {{ u['puntos'] }}<br>
+            <small>puntos</small>
+          </div>
+        </article>
+        {% else %}
+        <p>Todavía no hay participantes.</p>
+        {% endfor %}
+
+        <a class="volver" href="/perfil">Volver a mi perfil</a>
+      </main>
+    </body>
+    </html>
+    """, filas=filas)
+
+
 @app.route("/perfil")
 def perfil():
     if not session.get("usuario"):
@@ -3994,6 +4117,7 @@ def perfil():
           <a class="boton" href="/">← Volver al inicio</a>
           <a class="boton" href="/editar_perfil">✏️ Editar perfil</a>
           <a class="boton secundario" href="#publicaciones">Ver publicaciones</a>
+          <a class="boton secundario" href="/ranking-cofrades">🏆 Ranking COFRADES</a>
         </div>
       </div>
 
