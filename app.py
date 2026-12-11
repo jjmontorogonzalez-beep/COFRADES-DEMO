@@ -1083,7 +1083,7 @@ font-size:19px;animation:humoSube 2s infinite}
 </header>
 
 <main>
-{% if usuario %}
+
 
 <style>
 /* MENU MOVIL PROFESIONAL */
@@ -1655,7 +1655,6 @@ onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
 </aside>
 {% endif %}
 </div>
-
 </main>
 <footer>COFRADES © 2026 · La comunidad de la Semana Santa</footer>
 
