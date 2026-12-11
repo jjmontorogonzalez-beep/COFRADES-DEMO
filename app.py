@@ -1053,6 +1053,8 @@ fill="none" stroke-width="4"/>
 <a href="/"><span class="nav-icon">⌂</span>Inicio</a>
 <a href="/perfil"><span class="nav-icon">♙</span>Mi perfil</a>
 <a href="/buscar"><span class="nav-icon">⌕</span>Cofrades</a>
+<a href="/#publicaciones"><span class="nav-icon">▤</span>Publicaciones</a>
+<a href="/chat"><span class="nav-icon">☏</span>Chat</a>
 <style>
 .enlace-campana{position:relative!important;overflow:visible!important}
 .contador-campana{
@@ -1074,7 +1076,7 @@ font-size:19px;animation:humoSube 2s infinite}
 <span class="humo-incienso" aria-hidden="true">♨</span>
 <span class="contador-campana">{{ notificaciones_pendientes }}</span>
 {% endif %}
-</a></a>
+</a>
 <a href="/salir"><span class="nav-icon">↪</span>Salir</a>
 </nav>
 {% endif %}
@@ -1161,45 +1163,6 @@ font-size:19px;animation:humoSube 2s infinite}
   stroke-linejoin:round;
 }
 </style>
-
-<aside class="sidebar">
-<div class="card menu-comunidad">
-<h3>✝ Mi comunidad</h3>
-
-<a href="/">
-<span class="menu-icon"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-7h6v7"/></svg></span>
-<span>Inicio</span></a>
-
-<a href="/perfil">
-<span class="menu-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
-<span>Mi perfil</span></a>
-
-<a href="/buscar">
-<span class="menu-icon"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span>
-<span>Buscador</span></a>
-
-<a href="/chat">
-<span class="menu-icon"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.5-4.5A8 8 0 1 1 21 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg></span>
-<span>Chat</span></a>
-
-<a href="/#publicaciones">
-<span class="menu-icon"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
-<span>Publicaciones</span></a>
-
-<a href="/#comunidad">
-<span class="menu-icon"><svg viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7z"/><path d="M9 12h6M12 8v8"/></svg></span>
-<span>Hermandades</span></a>
-
-<a href="/#comunidad">
-<span class="menu-icon"><svg viewBox="0 0 24 24"><path d="M4 14 17 7l3 3-13 7z"/><path d="m7 17-2 3M17 7l1-3M20 10l2-1"/></svg></span>
-<span>Bandas</span></a>
-
-<a href="/#comunidad">
-<span class="menu-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M15 15a5 5 0 0 1 6 5"/></svg></span>
-<span>Comunidad</span></a>
-</div>
-</aside>
-{% endif %}
 
 <section>
 {% if usuario %}
