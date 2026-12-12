@@ -333,6 +333,15 @@ with db() as con:
 
 with db() as con:
     con.execute("""
+        CREATE TABLE IF NOT EXISTS estados_perfil (
+            usuario TEXT PRIMARY KEY REFERENCES usuarios(nombre) ON DELETE CASCADE,
+            mensaje TEXT NOT NULL,
+            creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            expira_en TIMESTAMPTZ NOT NULL
+        )
+    """)
+
+    con.execute("""
         CREATE TABLE IF NOT EXISTS galerias_usuario (
             usuario TEXT PRIMARY KEY REFERENCES usuarios(nombre) ON DELETE CASCADE,
             nombre TEXT NOT NULL DEFAULT 'Mi galería',
@@ -642,7 +651,23 @@ def ver_album_galeria(album_id):
         .archivo img { width:100%; height:155px; object-fit:cover; border-radius:8px; }
         .archivo video { width:100%; max-height:230px; }
         a { color:#d6b36a; }
-      </style>
+
+/* BARRA PROFESIONAL COFRADES */
+#acciones{flex-wrap:wrap;padding:9px;background:#100b19ef;border:1px solid #76518a88;border-radius:25px;box-shadow:0 8px 28px #0009;backdrop-filter:blur(12px)}
+#enviar-chat,#compartir-historia,#ver-vistas,#ver-bombos,#ver-comentarios{
+ min-height:42px;padding:8px 11px;border:1px solid #d9b66e;border-radius:22px;
+ background:linear-gradient(145deg,#382344,#1b1124);color:#ffe4a0;
+ font-size:12px;font-weight:bold;cursor:pointer;white-space:nowrap
+}
+#enviar-chat{border-color:#bd8cff;box-shadow:0 0 10px #a855f744}
+#compartir-historia{font-size:13px}
+#ver-vistas{border-color:#d9b66e}
+@media(max-width:380px){
+ #acciones{gap:5px;padding:6px}
+ #enviar-chat,#compartir-historia,#ver-vistas,#ver-bombos,#ver-comentarios{padding:7px 8px;font-size:11px}
+}
+
+</style>
     </head>
     <body>
       <main class="contenedor">
@@ -1285,6 +1310,7 @@ font-size:19px;animation:humoSube 2s infinite}
 .cofrades-historias{width:100%;box-sizing:border-box;margin:8px 0 16px;padding:4px 0;background:transparent;border:0}
 .historias-carrusel{display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 12px;scrollbar-width:thin;scrollbar-color:#9c70bd #21152c}
 .historia-item,.historia-crear{position:relative;flex:0 0 112px;height:184px;box-sizing:border-box;border-radius:15px;overflow:hidden;border:2px solid #c5a15d;background:linear-gradient(145deg,#58356b,#1b1027);color:white;text-decoration:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+
 .historia-item img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .historia-item:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#100817d9)}
 .historia-item strong,.historia-item small{position:relative;z-index:2;text-shadow:0 1px 5px #000;text-align:center;padding:3px 5px}
@@ -2938,13 +2964,6 @@ def ver_historias_usuario(nombre, hid=None):
 
         inicio = ids.index(hid) if hid is not None else 0
 
-        if historias_json:
-            historia_vista = historias_json[inicio]["id"]
-            con.execute(
-                "INSERT INTO visualizaciones_historias(historia_id, usuario) VALUES(?, ?)",
-                (historia_vista, actual)
-            )
-
         visualizaciones = {}
         if actual == nombre:
             vistas = con.execute("""
@@ -2974,6 +2993,30 @@ def ver_historias_usuario(nombre, hid=None):
 *{box-sizing:border-box}
 body{margin:0;background:#08070b;color:white;font-family:Arial,sans-serif}
 #visor{height:100dvh;max-width:620px;margin:auto;position:relative;background:#100d18;overflow:hidden}
+
+/* DESTELLO ANIMADO EN EL CONTORNO DEL VISOR */
+#visor::after{
+ content:"";
+ position:absolute;
+ inset:0;
+ padding:3px;
+ pointer-events:none;
+ z-index:30;
+ background:linear-gradient(120deg,#8b5cf6,#d9b66e,#fff0b5,#a855f7,#d9b66e);
+ background-size:300% 300%;
+ animation:borde-cofrades 4s linear infinite;
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ -webkit-mask-composite:xor;
+ mask-composite:exclude;
+}
+@keyframes borde-cofrades{
+ 0%{background-position:0% 50%}
+ 100%{background-position:300% 50%}
+}
+@media(prefers-reduced-motion:reduce){
+ #visor::after{animation:none}
+}
+
 #media{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #media img,#media video{width:100%;height:100%;object-fit:contain}
 #media img{touch-action:none;transform-origin:center}
@@ -3038,6 +3081,209 @@ body{margin:0;background:#08070b;color:white;font-family:Arial,sans-serif}
 .vista-datos{display:flex;flex-direction:column;gap:3px}
 .vista-datos span{font-size:12px;color:#ccc}
 #cerrar-vistas{float:right;background:none;color:white;border:0;font-size:20px}
+
+/* REDISENO VISOR COFRADES */
+
+#compartir-historia {
+    min-width: 43px;
+    min-height: 43px;
+    border: 1px solid #d9b66e;
+    border-radius: 50%;
+    background: linear-gradient(145deg,#382344,#1b1124);
+    color: #ffe4a0;
+    font-size: 22px;
+    cursor: pointer;
+}
+#borrar-historia button {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 20px;
+}
+
+body {
+    background: radial-gradient(ellipse at 50% 15%, #291638 0%, #100b17 48%, #050407 100%);
+}
+#visor {
+    max-width: 100%;
+    width: 100%;
+    height: 100dvh;
+    background: #08060c;
+    border-left: 1px solid #6f4a83;
+    border-right: 1px solid #6f4a83;
+    box-shadow: 0 0 45px #000;
+}
+#media {
+    background: radial-gradient(ellipse at center, #21152b 0%, #08060c 75%);
+}
+#media img, #media video {
+    object-fit: contain;
+}
+#barras {
+    padding: max(12px, env(safe-area-inset-top)) 12px 8px;
+    gap: 5px;
+}
+.barra {
+    height: 4px;
+    background: #ffffff45;
+    border-radius: 10px;
+}
+.barra span {
+    background: linear-gradient(90deg, #b78b45, #ffe4a0);
+    border-radius: 10px;
+}
+#cab {
+    top: max(18px, env(safe-area-inset-top));
+    padding: 12px 15px;
+    gap: 11px;
+    background: linear-gradient(180deg, #08060caa, transparent);
+}
+#avatar {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    border: 2px solid #e1bd70;
+    box-shadow: 0 0 12px #d9b66e66;
+}
+#usuario {
+    color: #fff1d0;
+    font-size: 15px;
+    letter-spacing: .2px;
+}
+#edad {
+    color: #d3c5d9;
+}
+#cerrar {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #d9b66e88;
+    border-radius: 50%;
+    background: #160e20cc;
+    font-size: 27px;
+}
+#texto {
+    bottom: 125px;
+    padding: 13px 17px;
+    border-radius: 14px;
+    background: linear-gradient(90deg, transparent, #08060c99, transparent);
+    color: #fff5df;
+    font-size: 17px;
+    line-height: 1.45;
+}
+#contador {
+    bottom: 88px;
+    right: 15px;
+    padding: 6px 11px;
+    border: 1px solid #d9b66e77;
+    border-radius: 20px;
+    background: #160e20dd;
+    color: #f5d783;
+    font-weight: bold;
+}
+#acciones {
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    gap: 9px;
+    padding: 10px;
+    border: 1px solid #76518a88;
+    border-radius: 28px;
+    background: #100b19eF;
+    box-shadow: 0 8px 28px #0009;
+    backdrop-filter: blur(12px);
+}
+#comentario {
+    min-height: 44px;
+    border: 1px solid #8e6ba0;
+    background: #21172b;
+    color: white;
+    font-size: 14px;
+}
+#comentario::placeholder {
+    color: #c0afc9;
+}
+#enviar, #tambor, #ver-comentarios, #ver-bombos, #ver-vistas {
+    min-height: 43px;
+    border: 1px solid #d9b66e;
+    border-radius: 24px;
+    background: linear-gradient(145deg, #382344, #1b1124);
+    color: #ffe4a0;
+    font-weight: bold;
+    cursor: pointer;
+}
+#tambor {
+    min-width: 49px;
+    font-size: 24px;
+    background: linear-gradient(145deg, #694080, #25132f);
+    box-shadow: 0 0 13px #d9b66e44;
+}
+#ver-bombos, #ver-vistas, #ver-comentarios {
+    padding: 9px 11px;
+    font-size: 13px;
+}
+#borrar-historia {
+    top: 78px;
+    right: 12px;
+}
+#borrar-historia button {
+    border: 1px solid #ff9a9a;
+    border-radius: 22px;
+    background: #541d2aee;
+    color: white;
+    padding: 9px 13px;
+    font-weight: bold;
+}
+#panel-comentarios, #panel-bombos, #panel-vistas {
+    left: 10px;
+    right: 10px;
+    bottom: 82px;
+    max-height: 55%;
+    padding: 17px;
+    border: 1px solid #d9b66e;
+    border-radius: 20px;
+    background: linear-gradient(150deg, #281832f7, #100b18f7);
+    box-shadow: 0 12px 40px #000c;
+    backdrop-filter: blur(16px);
+}
+#panel-comentarios h3, #panel-bombos h3, #panel-vistas h3 {
+    color: #f5d783;
+    font-size: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #d9b66e55;
+}
+.comentario-item, .vista-persona {
+    border-bottom: 1px solid #ffffff20;
+}
+.vista-persona img, .vista-fallback {
+    border: 2px solid #d9b66e;
+}
+#total-vistas, #total-bombos {
+    color: #f5d783;
+}
+@media (min-width: 700px) {
+    #visor {
+        max-width: 520px;
+        border-radius: 18px;
+        overflow: hidden;
+        margin: 0 auto;
+    }
+}
+@media (max-width: 380px) {
+    #acciones {
+        gap: 5px;
+        padding: 7px;
+    }
+    #ver-bombos, #ver-vistas, #ver-comentarios {
+        padding: 8px;
+        font-size: 11px;
+    }
+}
+
 </style>
 </head>
 <body>
@@ -3050,7 +3296,7 @@ body{margin:0;background:#08070b;color:white;font-family:Arial,sans-serif}
   <a id="cerrar" href="/perfil">×</a>
  </div>
  <form id="borrar-historia" method="POST" style="display:none" onsubmit="return confirm('¿Quieres borrar esta historia? Esta acción no se puede deshacer.');">
-  <button type="submit">🗑️ Borrar historia</button>
+  <button type="submit" aria-label="Borrar historia" title="Borrar historia">🗑️</button>
  </form>
  <div id="texto"></div>
  <div class="zona anterior" onclick="mover(-1)"></div>
@@ -3069,18 +3315,20 @@ body{margin:0;background:#08070b;color:white;font-family:Arial,sans-serif}
  </div>
  <div id="panel-vistas">
   <button id="cerrar-vistas" onclick="cerrarVisualizaciones()">×</button>
-  <h3>👁️ Personas que han visto mi historia</h3>
+  <h3>👥 Cofrades que han visto mi historia</h3>
   <div id="total-vistas"></div>
   <div id="lista-vistas"></div>
  </div>
  <div id="bombos-flotantes" aria-hidden="true"></div>
  <div id="acciones">
   <input id="comentario" maxlength="1000" placeholder="Responder a esta historia...">
-  <button id="enviar" onclick="enviarComentario()">➤</button>
-  <button id="tambor" onclick="reaccionar()">🥁</button>
+  <button id="enviar" onclick="enviarComentario()" aria-label="Enviar comentario">➤</button>
+  <button id="tambor" onclick="reaccionar()" aria-label="Enviar bombo">🥁</button>
+  <button id="compartir-historia" onclick="compartirHistoria()" aria-label="Compartir historia">↗</button>
+  <button id="enviar-chat" onclick="enviarAlChat()" aria-label="Enviar mensaje al autor">✉️ Enviar</button>
   <button id="ver-comentarios" onclick="verComentarios()" style="display:none">💬</button>
-  <button id="ver-bombos" onclick="verBombos()" style="display:none">🥁 Mis bombos</button>
-  <button id="ver-vistas" onclick="verVisualizaciones()" style="display:none">👁️ 0</button>
+  <button id="ver-bombos" onclick="verBombos()" style="display:none">🥁 Bombos</button>
+  <button id="ver-vistas" onclick="verVisualizaciones()" style="display:none">👥 Cofrades</button>
  </div>
 </div>
 <script>
@@ -3143,22 +3391,31 @@ function mostrar(){
  }
  const h=historias[indice],media=document.getElementById('media');
  document.getElementById('acciones').style.display='flex';
+ const propietario = h.usuario === actual;
+ if(!propietario){
+  fetch('/historia/'+h.id+'/visualizar',{method:'POST'}).catch(()=>{});
+ }
+ document.getElementById('comentario').style.display = propietario ? 'none' : 'block';
+ document.getElementById('enviar').style.display = propietario ? 'none' : 'block';
+ document.getElementById('tambor').style.display = propietario ? 'none' : 'block';
+ document.getElementById('compartir-historia').style.display = 'block';
+ document.getElementById('enviar-chat').style.display = propietario ? 'none' : 'inline-flex';
  document.getElementById('usuario').textContent=h.usuario;
  const avatar=document.getElementById('avatar');
  if(h.avatar)avatar.innerHTML=`<img src="${h.avatar}" alt="">`;
  else avatar.textContent=(h.usuario||'?').charAt(0).toUpperCase();
  document.getElementById('edad').textContent=edad(h.creado);
  const borrar=document.getElementById('borrar-historia');
- if(h.usuario===actual){borrar.style.display='block';borrar.action='/historia/eliminar/'+h.id;}
+ if(propietario){borrar.style.display='block';borrar.action='/historia/eliminar/'+h.id;}
  else{borrar.style.display='none';borrar.removeAttribute('action');}
  document.getElementById('texto').textContent=h.texto||'';
  document.getElementById('contador').textContent=`${indice+1} / ${historias.length}`;
- document.getElementById('ver-comentarios').style.display=h.usuario===actual?'block':'none';
- document.getElementById('ver-bombos').style.display=h.usuario===actual?'block':'none';
+ document.getElementById('ver-comentarios').style.display=propietario?'block':'none';
+ document.getElementById('ver-bombos').style.display=propietario?'block':'none';
  const botonVistas=document.getElementById('ver-vistas');
  const personasVistas=visualizaciones[String(h.id)]||[];
  botonVistas.style.display=h.usuario===actual?'block':'none';
- botonVistas.textContent='👁️ '+personasVistas.length;
+ botonVistas.textContent='👥 Cofrades '+personasVistas.length;
  document.getElementById('panel-vistas').style.display='none';
  document.getElementById('panel-bombos').style.display='none';
  document.getElementById('panel-comentarios').style.display='none';
@@ -3186,6 +3443,32 @@ function mostrar(){
  temporizador=setTimeout(()=>mover(1),DURACION);
 }
 function mover(d){indice+=d;if(indice<0)indice=0;mostrar();}
+function enviarAlChat(){
+ const h=historias[indice];
+ if(!h)return;
+ if(h.usuario===actual){
+  alert('Esta es tu propia historia.');
+  return;
+ }
+ window.location.href='/chat/nuevo?nombre='+encodeURIComponent(h.usuario);
+}
+async function compartirHistoria(){
+ const h=historias[indice];
+ if(!h)return;
+ const url={{ request.url_root|tojson }}+'historias/usuario/'+encodeURIComponent(h.usuario)+'/'+h.id;
+ try{
+  if(navigator.share){
+   await navigator.share({title:'Historia de '+h.usuario+' · COFRADES',url});
+  }else if(navigator.clipboard){
+   await navigator.clipboard.writeText(url);
+   alert('Enlace de la historia copiado.');
+  }else{
+   prompt('Copia el enlace de la historia:',url);
+  }
+ }catch(e){
+  if(e.name!=='AbortError') alert('No se pudo compartir la historia.');
+ }
+}
 async function enviarComentario(){
  const campo=document.getElementById('comentario');
  const mensaje=campo.value.trim();
@@ -3368,6 +3651,40 @@ mostrar();
        nombre=nombre, visualizaciones=visualizaciones)
 
 
+@app.route("/historia/<int:hid>/visualizar", methods=["POST"])
+def registrar_visualizacion_historia(hid):
+    actual = session.get("usuario")
+    if not actual:
+        return jsonify({"ok": False, "error": "Inicia sesión."}), 401
+
+    with db() as con:
+        historia = con.execute(
+            "SELECT id, usuario FROM historias WHERE id=? AND expira_en > NOW()",
+            (hid,)
+        ).fetchone()
+
+        if not historia:
+            return jsonify({"ok": False, "error": "La historia ya no está disponible."}), 404
+
+        if historia["usuario"] == actual:
+            return jsonify({"ok": True, "registrada": False})
+
+        permiso = con.execute(
+            "SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?",
+            (actual, historia["usuario"])
+        ).fetchone()
+
+        if not permiso:
+            return jsonify({"ok": False, "error": "No tienes permiso para ver esta historia."}), 403
+
+        con.execute(
+            "INSERT INTO visualizaciones_historias(historia_id, usuario) VALUES(?, ?)",
+            (hid, actual)
+        )
+
+    return jsonify({"ok": True, "registrada": True})
+
+
 @app.route("/historia/eliminar/<int:hid>", methods=["POST"])
 def eliminar_historia(hid):
     from urllib.parse import quote
@@ -3459,6 +3776,9 @@ def comentar_historia(hid):
         ).fetchone()
         if not h:
             return jsonify({"ok": False, "error": "La historia ya no está disponible."}), 404
+
+        if actual == h["usuario"]:
+            return jsonify({"ok": False, "error": "No puedes responder a tu propia historia."}), 403
 
         permiso = actual == h["usuario"]
         if not permiso:
@@ -4254,6 +4574,38 @@ def ranking_cofrades():
     """, filas=filas)
 
 
+@app.route("/estado-perfil/guardar", methods=["POST"])
+def guardar_estado_perfil():
+    if not session.get("usuario"):
+        return redirect("/")
+    nombre = session["usuario"]
+    mensaje = (request.form.get("mensaje") or "").strip()
+    if not mensaje or len(mensaje) > 180:
+        return redirect("/perfil")
+    with db() as con:
+        con.execute("""
+            INSERT INTO estados_perfil (usuario, mensaje, creado_en, expira_en)
+            VALUES (?, ?, NOW(), NOW() + INTERVAL '24 hours')
+            ON CONFLICT (usuario) DO UPDATE SET
+                mensaje=EXCLUDED.mensaje,
+                creado_en=NOW(),
+                expira_en=NOW() + INTERVAL '24 hours'
+        """, (nombre, mensaje))
+    return redirect("/perfil")
+
+
+@app.route("/estado-perfil/eliminar", methods=["POST"])
+def eliminar_estado_perfil():
+    if not session.get("usuario"):
+        return redirect("/")
+    with db() as con:
+        con.execute(
+            "DELETE FROM estados_perfil WHERE usuario=?",
+            (session["usuario"],)
+        )
+    return redirect("/perfil")
+
+
 @app.route("/perfil")
 def perfil():
     if not session.get("usuario"):
@@ -4278,7 +4630,7 @@ def perfil():
             DO UPDATE SET ultima_actividad=NOW()
             RETURNING (ultima_actividad > NOW() - INTERVAL '90 seconds') AS conectado
         """, (nombre,)).fetchone()
-        conectado = bool(presencia["conectado"]) if presencia else False
+        conectado = bool(presencia and presencia["conectado"])
 
         seguidores = con.execute(
             "SELECT COUNT(*) AS total FROM seguimientos WHERE seguido=?",
@@ -4346,6 +4698,12 @@ def perfil():
             ORDER BY creado_en DESC
         """, (nombre,)).fetchall()
 
+        estado_perfil = con.execute("""
+            SELECT mensaje, creado_en, expira_en
+            FROM estados_perfil
+            WHERE usuario=? AND expira_en > NOW()
+        """, (nombre,)).fetchone()
+
 
     if not usuario:
         return redirect("/salir")
@@ -4380,7 +4738,24 @@ def perfil():
     .bio{font-size:15px;line-height:1.6;color:#eee;margin:8px 0;max-width:700px;white-space:pre-wrap}
     .bio-corta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     .ver-mas{background:none;border:0;color:#c39bfa;cursor:pointer;font-weight:bold;padding:5px 0}
-    .estadisticas{display:flex;gap:25px;flex-wrap:wrap;margin:15px 0;color:#d6b36a}
+          .estadisticas{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:12px;margin:20px 0}
+      .stat-perfil{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:17px 9px;border:1px solid #654b70;border-radius:15px;background:linear-gradient(145deg,#30233d,#21182c);text-decoration:none;color:#eee;min-width:0}
+      .stat-perfil strong{font-size:27px;color:#d6b36a}
+      .stat-perfil span{font-size:12px;color:#d7c9df;margin-top:5px}
+      .stat-seguidores{background:linear-gradient(135deg,#62451f,#30213b);border:1px solid #e0bd72;box-shadow:0 5px 22px #d6b36a30}
+      .stat-seguidores strong{font-size:36px;color:#ffe2a0}
+      .estado-24{width:100%;max-width:760px;margin:22px auto;padding:22px;border-radius:18px;background:linear-gradient(135deg,#211528ed,#382344f5),radial-gradient(ellipse at top,#8a674533,transparent 70%);border:1px solid #b18b54;box-shadow:0 8px 28px #0008;position:relative;overflow:hidden}
+      .estado-24:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,#d6b36a20,transparent 65%)}
+      .estado-24>*{position:relative}
+      .estado-24 form{width:100%;margin-top:12px}
+      .estado-24 textarea{display:block;width:100%;max-width:100%;min-height:76px;padding:13px;border:1px solid #92704c;border-radius:12px;background:#17111f;color:#fff;resize:vertical;font:inherit}
+      .estado-24 button{margin:8px 8px 0 0}
+      .estado-24[hidden],.estado-24 form[hidden]{display:none}
+      .estado-24-titulo{color:#f0d48e;font-weight:bold;font-size:15px}
+      .estado-24-mensaje{font-size:16px;line-height:1.5;white-space:pre-wrap;margin:12px 0}
+      .estado-24 textarea{box-sizing:border-box;width:100%;min-height:65px;margin-top:12px}
+      .estado-24 small{color:#cbbbd5}
+      @media(max-width:480px){.estadisticas{grid-template-columns:1.3fr 1fr 1fr;gap:7px}.stat-perfil{padding:13px 5px}.stat-perfil strong{font-size:22px}.stat-seguidores strong{font-size:29px}}
     .estadisticas a{color:#d6b36a;text-decoration:none}
     .acciones{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
     .boton{background:#d6b36a;color:#17111d;padding:11px 17px;border:0;border-radius:8px;text-decoration:none;font-weight:bold;cursor:pointer}
@@ -4434,6 +4809,10 @@ def perfil():
       .estadisticas{gap:15px}
     }
 
+    .form-foto-directa{display:inline-block;margin:0}
+    .form-foto-directa input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+    .foto-editable{display:block;position:relative;cursor:pointer}
+    .foto-editable img{display:block}
     .editar-foto-portada{
       position:absolute;right:12px;top:12px;width:30px;height:30px;
       display:grid;place-items:center;border-radius:50%;
@@ -4449,6 +4828,33 @@ def perfil():
       font-size:17px;
     }
 
+
+/* AJUSTE FINAL DEL PERFIL */
+.foto-con-estado{width:145px;height:145px}
+.foto-con-estado .foto,
+.foto-con-estado .foto-editable,
+.foto-con-estado .foto-editable img{
+  width:145px;height:145px;box-sizing:border-box;
+  border-radius:20px;object-fit:cover;margin:0;
+}
+.foto-con-estado .foto-editable{
+  display:block;padding:0;overflow:hidden;border:0;
+  background:transparent;
+}
+.foto-con-estado .foto-editable img{
+  display:block;border:6px solid #21182c;
+}
+.aro-historias-perfil{border-radius:23px}
+.editar-foto-portada{
+  right:14px!important;left:auto!important;
+  top:auto!important;bottom:14px!important;
+  width:42px!important;height:42px!important;
+  border-radius:13px!important;
+  background:#21182c!important;color:#f2d58a!important;
+  border:2px solid #d6b36a!important;
+  font-size:19px!important;z-index:10;
+}
+
 </style>
     </head>
     <body>
@@ -4458,14 +4864,21 @@ def perfil():
         {% if usuario['portada'] %}
         <img src="{{ imagen_url(usuario['portada']) }}">
         {% endif %}
-        <a class="editar-foto-portada" href="/editar_perfil" title="Cambiar portada">📷</a>
+        <form method="POST" action="/perfil/foto/portada" enctype="multipart/form-data" class="form-foto-directa">
+          <label class="editar-foto-portada" title="Cambiar portada">📷<input type="file" name="imagen" accept="image/*" onchange="this.form.submit()"></label>
+        </form>
       </div>
 
       <div class="cabecera">
         <div class="foto-con-estado">
           <a href="{{ '/historias/ver/' ~ (usuario['nombre']|urlencode) ~ '/' ~ historias_perfil[0]['id'] if historias_perfil else '/editar_perfil' }}" class="editar-foto-perfil" title="{{ 'Ver historias' if historias_perfil else 'Editar foto' }}">
           {% if usuario['foto_perfil'] %}
-          <img class="foto" src="{{ imagen_url(usuario['foto_perfil']) }}">
+          <form method="POST" action="/perfil/foto/perfil" enctype="multipart/form-data" class="form-foto-directa">
+            <label class="foto foto-editable" title="Cambiar foto de perfil">
+              <img class="foto" src="{{ imagen_url(usuario['foto_perfil']) }}">
+              <input type="file" name="imagen" accept="image/*" onchange="this.form.submit()">
+            </label>
+          </form>
           {% else %}
           <div class="foto sin-foto">👤</div>
           {% endif %}
@@ -4493,10 +4906,40 @@ def perfil():
         <button class="ver-mas" onclick="document.getElementById('bio').classList.toggle('bio-corta');this.textContent=this.textContent==='Ver más'?'Ver menos':'Ver más'">Ver más</button>
         {% endif %}
 
+        <section class="estado-24">
+          <div class="estado-24-titulo">✍️ MI ESTADO · 24 HORAS</div>
+          {% if estado_perfil %}
+          <div class="estado-24-autor">PUBLICADO POR {{ usuario['nombre'] }}</div>
+          {% endif %}
+          {% if estado_perfil %}
+            <p class="estado-24-mensaje">{{ estado_perfil['mensaje'] }}</p>
+            <small>Tu estado desaparece automáticamente a las 24 horas.</small>
+            <button class="boton" type="button" onclick="document.getElementById('editor-estado').hidden=false;this.hidden=true">✏️ Editar estado</button>
+            <form method="POST" action="/estado-perfil/eliminar" style="display:inline">
+              <button class="boton secundario" type="submit">Eliminar</button>
+            </form>
+            <form id="editor-estado" method="POST" action="/estado-perfil/guardar" hidden>
+              <textarea name="mensaje" maxlength="180" required>{{ estado_perfil['mensaje'] }}</textarea>
+              <button class="boton" type="submit">Guardar cambios</button>
+            </form>
+          {% else %}
+            <form method="POST" action="/estado-perfil/guardar">
+              <textarea name="mensaje" maxlength="180" required placeholder="¿Qué quieres contar hoy?"></textarea>
+              <button class="boton" type="submit">✍️ Publicar estado</button>
+            </form>
+          {% endif %}
+        </section>
+
         <div class="estadisticas">
-          <span><strong>{{ publicaciones|length }}</strong> publicaciones</span>
-          <a href="/relaciones/seguidores/{{ usuario['nombre'] }}"><strong>{{ seguidores }}</strong> seguidores</a>
-          <a href="/relaciones/seguidos/{{ usuario['nombre'] }}"><strong>{{ seguidos }}</strong> seguidos</a>
+          <div class="stat-perfil">
+            <strong>{{ publicaciones|length }}</strong><span>Publicaciones</span>
+          </div>
+          <a class="stat-perfil stat-seguidores" href="/relaciones/seguidores/{{ usuario['nombre'] }}">
+            <strong>{{ seguidores }}</strong><span>SEGUIDORES</span>
+          </a>
+          <a class="stat-perfil" href="/relaciones/seguidos/{{ usuario['nombre'] }}">
+            <strong>{{ seguidos }}</strong><span>Seguidos</span>
+          </a>
         </div>
 
         <div class="acciones">
@@ -4607,7 +5050,125 @@ def perfil():
     .galeria-videos video {width:100%;max-height:220px;border-radius:10px;background:#000}
     .galeria-config {background:#21182b;padding:14px;border:1px solid #654b70;border-radius:12px;margin-top:18px}
     .galeria-config input,.galeria-config textarea,.galeria-config select {box-sizing:border-box;width:100%;padding:11px;margin:6px 0;border-radius:8px;background:#17111f;color:white;border:1px solid #654b70}
-  </style>
+
+/* PERFIL COFRADES - AJUSTE FINAL */
+.foto-con-estado{
+  position:relative!important;
+  display:inline-block!important;
+  width:145px!important;
+  height:145px!important;
+  margin-top:-72px;
+  vertical-align:top;
+}
+.foto-con-estado .foto,
+.foto-con-estado .foto-editable,
+.foto-con-estado .foto-editable img,
+.foto-con-estado .sin-foto{
+  width:145px!important;
+  height:145px!important;
+  min-width:145px!important;
+  min-height:145px!important;
+  border-radius:50%!important;
+  box-sizing:border-box!important;
+  object-fit:cover!important;
+}
+.foto-con-estado .foto-editable{
+  display:block!important;
+  overflow:hidden!important;
+  padding:0!important;
+  border:0!important;
+  margin:0!important;
+}
+.foto-con-estado .foto-editable img{
+  display:block!important;
+  border:5px solid #21182c!important;
+  margin:0!important;
+}
+.foto-con-estado .sin-foto{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+.aro-historias-perfil{
+  position:absolute!important;
+  inset:-5px!important;
+  border:4px solid transparent!important;
+  border-radius:50%!important;
+  background:conic-gradient(
+    #feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75
+  ) border-box!important;
+  -webkit-mask:linear-gradient(#fff 0 0) padding-box,
+               linear-gradient(#fff 0 0)!important;
+  -webkit-mask-composite:xor!important;
+  mask-composite:exclude!important;
+  animation:giro-historia 2.5s linear infinite!important;
+  z-index:6!important;
+  pointer-events:auto;
+}
+@keyframes giro-historia{
+  to{transform:rotate(360deg)}
+}
+.estado-24{
+  border:1px solid #9873b5!important;
+  border-radius:17px!important;
+  background:linear-gradient(135deg,#30203f,#21182c 70%,#493052)!important;
+  padding:18px!important;
+  box-shadow:0 5px 20px #0005,inset 0 0 18px #d6b36a12!important;
+}
+.estado-24-titulo{
+  color:#f2d18a!important;
+  font-size:16px!important;
+  font-weight:900!important;
+  letter-spacing:1px!important;
+}
+.estado-24-autor{
+  display:inline-block;
+  margin:9px 0 5px;
+  padding:5px 11px;
+  border-radius:20px;
+  background:#d6b36a22;
+  border:1px solid #d6b36a;
+  color:#f2d18a;
+  font-size:11px;
+  font-weight:900;
+  letter-spacing:1px;
+}
+.estado-24-mensaje{
+  color:#fff!important;
+  font-size:18px!important;
+  line-height:1.55!important;
+  font-weight:600!important;
+  padding:12px 14px!important;
+  margin:8px 0!important;
+  border-left:3px solid #d6b36a!important;
+  background:#ffffff0b!important;
+  border-radius:5px 12px 12px 5px!important;
+}
+.editar-foto-portada{
+  right:14px!important;
+  left:auto!important;
+  top:auto!important;
+  bottom:14px!important;
+  border-radius:13px!important;
+}
+@media(max-width:700px){
+  .foto-con-estado{
+    width:115px!important;
+    height:115px!important;
+    margin-top:-58px;
+  }
+  .foto-con-estado .foto,
+  .foto-con-estado .foto-editable,
+  .foto-con-estado .foto-editable img,
+  .foto-con-estado .sin-foto{
+    width:115px!important;
+    height:115px!important;
+    min-width:115px!important;
+    min-height:115px!important;
+  }
+}
+
+</style>
 
   <nav class="galeria-menu">
     <a href="#galeria-todo">Todo</a>
@@ -5247,7 +5808,8 @@ async function prepararHistoriaVideo(input) {
         historias_perfil=historias_perfil,
               galeria=galeria, fotos_galeria=fotos_galeria,
               videos_galeria=videos_galeria,
-              albumes_galeria=albumes_galeria)
+              albumes_galeria=albumes_galeria,
+           estado_perfil=estado_perfil, conectado=conectado)
 
 
 
@@ -5434,6 +5996,14 @@ def perfil_publico(nombre):
         if not usuario:
             return redirect("/")
 
+        estado_presencia_publico = con.execute("""
+            SELECT (ultima_actividad > NOW() - INTERVAL '90 seconds') AS conectado
+            FROM presencia_usuarios WHERE usuario=?
+        """, (nombre,)).fetchone()
+        conectado_publico = bool(
+            estado_presencia_publico and estado_presencia_publico["conectado"]
+        )
+
         siguiendo = con.execute(
             "SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?",
             (actual, nombre)
@@ -5508,7 +6078,17 @@ def perfil_publico(nombre):
             .bio{white-space:pre-wrap}
             a{color:#d6b36a}
         </style>
-    </head>
+
+<style>
+.estado-publico{display:flex;align-items:center;gap:8px;font-size:13px;
+color:#70e49b;margin:5px 0 12px}
+.estado-publico span{width:9px;height:9px;border-radius:50%;
+background:#22c55e;box-shadow:0 0 8px #22c55e}
+.estado-publico.offline{color:#aaa}
+.estado-publico.offline span{background:#9ca3af;box-shadow:none}
+</style>
+
+</head>
     <body>
     <div class="contenedor">
 
@@ -5524,6 +6104,9 @@ def perfil_publico(nombre):
         {% endif %}
 
         <h1>{{ usuario['nombre'] }}</h1>
+        <p class="estado-publico {{ 'offline' if not conectado_publico else '' }}">
+          <span></span>{{ 'En línea' if conectado_publico else 'Desconectado' }}
+        </p>
         {% if usuario['ciudad'] %}<p>📍 {{ usuario['ciudad'] }}</p>{% endif %}
         <p class="bio">{{ usuario['biografia'] or "Todavía no ha escrito su biografía." }}</p>
 
@@ -5667,7 +6250,7 @@ def perfil_publico(nombre):
          comentarios_perfil=comentarios_perfil,
          galeria=galeria, fotos_galeria=fotos_galeria,
          videos_galeria=videos_galeria,
-         puede_ver_galeria=puede_ver_galeria)
+         puede_ver_galeria=puede_ver_galeria, conectado_publico=conectado_publico)
 
 
 @app.route("/relaciones/<tipo>/<nombre>")
@@ -5727,6 +6310,33 @@ def relaciones(tipo, nombre):
     </div></body></html>
     """, tipo=tipo, nombre=nombre, filas=filas)
 
+
+
+
+@app.route("/perfil/foto/<tipo>", methods=["POST"])
+def cambiar_foto_perfil(tipo):
+    if not session.get("usuario"):
+        return redirect("/")
+    if tipo not in ("perfil", "portada"):
+        return redirect("/perfil")
+
+    campo = "foto_perfil" if tipo == "perfil" else "portada"
+    archivo = request.files.get("imagen")
+
+    if not archivo or not archivo.filename:
+        return redirect("/perfil")
+
+    extension = archivo.filename.rsplit(".", 1)[-1].lower()
+    if extension not in ("jpg", "jpeg", "png", "gif", "webp"):
+        return "Formato de imagen no permitido", 400
+
+    nombre_archivo = guardar_en_cloudinary(archivo)
+    with db() as con:
+        con.execute(
+            f"UPDATE usuarios SET {campo}=? WHERE nombre=?",
+            (nombre_archivo, session["usuario"])
+        )
+    return redirect("/perfil")
 
 
 @app.route("/editar_perfil", methods=["GET"])
