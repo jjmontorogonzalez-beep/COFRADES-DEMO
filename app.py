@@ -41,6 +41,20 @@ def db():
     return Database()
 
 
+def cargar_usuarios_en_linea(con, excluir=None, limite=16):
+    """Devuelve usuarios con actividad reciente para los paneles de comunidad."""
+    return con.execute(
+        """SELECT u.nombre, u.foto_perfil, pu.ultima_actividad
+           FROM presencia_usuarios pu
+           JOIN usuarios u ON u.nombre = pu.usuario
+           WHERE pu.ultima_actividad > NOW() - INTERVAL '90 seconds'
+             AND u.nombre <> COALESCE(?, '')
+           ORDER BY pu.ultima_actividad DESC
+           LIMIT ?""",
+        (excluir, limite)
+    ).fetchall()
+
+
 with db() as con:
     con.execute("""
         CREATE TABLE IF NOT EXISTS usuarios (
@@ -131,6 +145,8 @@ with db() as con:
             mensaje TEXT
         )
     """)
+
+    con.execute("ALTER TABLE comentarios ADD COLUMN IF NOT EXISTS fecha TIMESTAMPTZ DEFAULT NOW()")
 
     con.execute("""
         CREATE TABLE IF NOT EXISTS comentarios_perfil (
@@ -780,7 +796,18 @@ button{background:linear-gradient(110deg,#704078,#382044);color:white;border:1px
 .actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:15px;padding-top:12px;border-top:1px solid var(--borde)}
 .actions form{margin:0}
 .actions button{background:transparent;border:0;color:var(--oro);padding:8px;font-size:13px}
-.actions form[action^="/comentar/"]{flex:1 1 100%}
+ .actions form[action^="/comentar/"]{flex:1 1 100%}
+.comments-list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.comentario-facebook{display:flex;align-items:flex-start;gap:8px}
+.comentario-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;background:#49334f;color:#f0d99c;font-weight:bold;font-size:12px}
+.comentario-globo{min-width:0;background:#2b2035;border-radius:14px;padding:8px 12px;max-width:100%}
+.comentario-globo strong{font-size:12px;color:#f0d99c}
+.comentario-globo strong a{color:inherit;text-decoration:none}
+.comentario-globo p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.comentario-globo small{color:#aa9bb5;font-size:10px}
+.emoji-cofrade{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0 10px}
+.emoji-cofrade button{padding:5px 8px;border:1px solid #594368;border-radius:18px;background:#21182b;font-size:18px;line-height:1}
+.emoji-cofrade button:hover{background:#493252}
 .welcome{background:linear-gradient(130deg,#382044,#17111e);border-color:var(--oro)}
 .welcome-content{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .welcome-photo-wrap,.welcome-photo,.welcome-placeholder{width:80px;height:80px;border-radius:50%}
@@ -1626,7 +1653,15 @@ onclick="const f=this.closest('.actions').querySelector('.comment-form');f.style
 <form class="comment-form ajax-comment-form" method="POST" action="/comentar/{{p['id']}}" style="display:none">
 <input type="hidden" name="next" value="/#publicacion-{{p['id']}}">
 <textarea name="mensaje" rows="3" placeholder="Escribe tu comentario..." required></textarea>
-<button type="submit">PUBLICAR</button>
+<div class="emoji-cofrade" aria-label="Emojis cofrades">
+  <button type="button" onclick="insertarEmojiComentario(this,'🎺')">🎺</button>
+  <button type="button" onclick="insertarEmojiComentario(this,'🥁')">🥁</button>
+  <button type="button" onclick="insertarEmojiComentario(this,'📯')">📯</button>
+  <button type="button" onclick="insertarEmojiComentario(this,'🕯️')">🕯️</button>
+  <button type="button" onclick="insertarEmojiComentario(this,'🔥')">🔥</button>
+  <button type="button" onclick="insertarEmojiComentario(this,'🙏')">🙏</button>
+</div>
+<button type="submit">Publicar comentario</button>
 </form>
 <button type="button"
 data-url="{{ request.url_root }}#publicacion-{{p['id']}}"
@@ -1644,7 +1679,10 @@ onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
 </div>
 <div class="comments-list">
 {% for c in p['comentarios'] %}
-<div class="muted"><strong>{{c['usuario']}}</strong>: {{c['mensaje']}}</div>
+<div class="comentario-facebook">
+  <span class="comentario-avatar">{{ c['usuario'][:1]|upper }}</span>
+  <div class="comentario-globo"><strong><a href="/usuario/{{ c['usuario']|urlencode }}">{{ c['usuario'] }}</a></strong><p>{{ c['mensaje'] }}</p><small>{{ c['fecha'] or '' }}</small></div>
+</div>
 {% endfor %}
 </div>
 </div>
@@ -2001,6 +2039,17 @@ async function prepararHistoriaVideo(input) {
 </script>
 
 <script>
+function insertarEmojiComentario(boton, emoji) {
+  const formulario = boton.closest('form');
+  const campo = formulario ? formulario.querySelector('textarea[name="mensaje"]') : null;
+  if (!campo) return;
+  const inicio = campo.selectionStart ?? campo.value.length;
+  const fin = campo.selectionEnd ?? campo.value.length;
+  campo.value = campo.value.slice(0, inicio) + emoji + campo.value.slice(fin);
+  campo.focus();
+  const posicion = inicio + emoji.length;
+  campo.setSelectionRange(posicion, posicion);
+}
 (function () {
   if (window.cofradesAjaxInstalado) return;
   window.cofradesAjaxInstalado = true;
@@ -2052,13 +2101,22 @@ async function prepararHistoriaVideo(input) {
         }
 
         const comentario = document.createElement("div");
-        comentario.className = "muted";
+        comentario.className = "comentario-facebook";
 
+        const avatar = document.createElement("span");
+        avatar.className = "comentario-avatar";
+        avatar.textContent = (datos.usuario || "?").slice(0, 1).toUpperCase();
+
+        const globo = document.createElement("div");
+        globo.className = "comentario-globo";
         const autor = document.createElement("strong");
         autor.textContent = datos.usuario;
-
-        comentario.appendChild(autor);
-        comentario.appendChild(document.createTextNode(": " + datos.mensaje));
+        const texto = document.createElement("p");
+        texto.textContent = datos.mensaje;
+        const fecha = document.createElement("small");
+        fecha.textContent = datos.fecha || "Ahora";
+        globo.append(autor, texto, fecha);
+        comentario.append(avatar, globo);
         lista.appendChild(comentario);
 
         form.reset();
@@ -2099,6 +2157,7 @@ def inicio():
                 DO UPDATE SET ultima_actividad=NOW()
             """, (actual,))
         contactos = []
+        usuarios_en_linea = cargar_usuarios_en_linea(con, excluir=actual, limite=20)
         if actual:
             contactos = con.execute(
                 """SELECT u.nombre, u.foto_perfil,
@@ -2194,9 +2253,9 @@ def inicio():
 
             todos_comentarios = con.execute(
                 f"""
-                SELECT *
-                FROM comentarios
-                WHERE publicacion_id IN ({marcadores})
+                SELECT c.*, TO_CHAR(c.fecha, 'DD/MM/YYYY HH24:MI') AS fecha
+                FROM comentarios c
+                WHERE c.publicacion_id IN ({marcadores})
                 ORDER BY id
                 """,
                 tuple(ids)
@@ -2242,6 +2301,7 @@ def inicio():
         publicaciones=publicaciones,
         historias=historias_activas,
         contactos=contactos,
+        usuarios_en_linea=usuarios_en_linea,
         sugerencias=sugerencias
     )
 
@@ -3556,7 +3616,7 @@ def comentar(pid):
 
         comentario = con.execute(
             """INSERT INTO comentarios(publicacion_id,usuario,mensaje)
-               VALUES(?,?,?) RETURNING id""",
+               VALUES(?,?,?) RETURNING id, TO_CHAR(fecha, 'DD/MM/YYYY HH24:MI') AS fecha""",
             (pid, actual, mensaje)
         ).fetchone()
 
@@ -3575,7 +3635,8 @@ def comentar(pid):
         return jsonify(
             id=comentario["id"],
             usuario=actual,
-            mensaje=mensaje
+            mensaje=mensaje,
+            fecha=comentario["fecha"]
         )
 
     return redirect(destino)
@@ -3918,6 +3979,7 @@ def perfil():
             RETURNING (ultima_actividad > NOW() - INTERVAL '90 seconds') AS conectado
         """, (nombre,)).fetchone()
         conectado = bool(presencia["conectado"]) if presencia else False
+        usuarios_en_linea = cargar_usuarios_en_linea(con, excluir=nombre, limite=16)
 
         seguidores = con.execute(
             "SELECT COUNT(*) AS total FROM seguimientos WHERE seguido=?",
@@ -3953,9 +4015,9 @@ def perfil():
 
             todos_comentarios = con.execute(
                 f"""
-                SELECT *
-                FROM comentarios
-                WHERE publicacion_id IN ({marcadores})
+                SELECT c.*, TO_CHAR(c.fecha, 'DD/MM/YYYY HH24:MI') AS fecha
+                FROM comentarios c
+                WHERE c.publicacion_id IN ({marcadores})
                 ORDER BY id
                 """,
                 tuple(ids)
@@ -4061,6 +4123,24 @@ def perfil():
 
     .comment-form{display:none}.comment-form.visible{display:block}.publicacion{background:#30233d;padding:16px;margin:14px 0;border-radius:12px}
     .publicacion img{max-width:100%;border-radius:9px}
+    .usuarios-en-linea-perfil{padding:16px 22px;background:#17111f;border-top:1px solid #49344f;border-bottom:1px solid #49344f}
+    .usuarios-en-linea-perfil h2{font-size:16px;margin:0 0 12px}.usuarios-en-linea-perfil h2 span{font-size:12px;color:#b9aabe}
+    .usuarios-en-linea-lista{display:flex;gap:9px;overflow-x:auto;padding:2px 0 7px}
+    .usuario-en-linea{display:flex;align-items:center;gap:7px;flex:0 0 auto;padding:7px 10px;border:1px solid #49344f;border-radius:22px;background:#2b2035;color:#fff;text-decoration:none;font-size:12px}
+    .usuario-en-linea img,.usuario-en-linea-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#49334f;color:#f0d99c;font-weight:bold}
+    .usuario-en-linea i{width:9px;height:9px;border-radius:50%;background:#35ed79;box-shadow:0 0 7px #35ed79}
+    .comments-list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+    .comentario-facebook{display:flex;align-items:flex-start;gap:8px}
+    .comentario-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;background:#49334f;color:#f0d99c;font-weight:bold;font-size:12px}
+    .comentario-globo{min-width:0;background:#21182b;border-radius:14px;padding:8px 12px;max-width:100%}
+    .comentario-globo strong{font-size:12px;color:#f0d99c}.comentario-globo strong a{color:inherit;text-decoration:none}
+    .comentario-globo p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.comentario-globo small{color:#aa9bb5;font-size:10px}
+    .emoji-cofrade{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0 10px}.emoji-cofrade button{padding:5px 8px;border:1px solid #594368;border-radius:18px;background:#21182b;font-size:18px;line-height:1}
+    .publicacion .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+    .publicacion .comment-form{width:100%;margin-top:8px}
+    .publicacion .comment-form textarea{min-height:75px}
+    .publicacion .comment-form button[type=submit]{margin-top:5px}
+    .publicacion .actions form{margin:0}
     .vacio{color:#b9aabe}
     @media(max-width:700px){
       .contenedor{margin:0;border-radius:0}
@@ -4088,6 +4168,20 @@ def perfil():
       font-size:17px;
     }
 
+    body{background:radial-gradient(ellipse at top,#382044 0%,#100b16 65%);background-attachment:fixed}
+    .contenedor{background:linear-gradient(145deg,#211329,#100d16 65%,#28152e);border:1px solid #bd9146;box-shadow:0 0 25px #000,0 0 12px #8a642d;border-radius:20px}
+    .portada{border-bottom:3px solid #c69b50}
+    .cabecera{background:linear-gradient(180deg,#211329,#17101e)}
+    .foto{border:5px solid #c69b50;box-shadow:0 0 0 4px #4b2860,0 0 20px #c69b50}
+    .nombre,h2{color:#f0d18b;text-shadow:0 0 12px #9a6d35}
+    .estadisticas a,.estadisticas span{background:linear-gradient(145deg,#392343,#1b1223);border:1px solid #b88a42;border-radius:12px;padding:12px}
+    .boton{background:linear-gradient(135deg,#7b3294,#421454);border:1px solid #d5ad63;color:#fff}
+    .tarjeta,.publicacion,.zona-perfil{background:linear-gradient(145deg,#302039,#19121f);border:1px solid #98703c;box-shadow:0 5px 16px #000;border-radius:15px}
+    .pestanas{background:#160f1d;border-color:#a47b43}
+    .pestanas a:first-child{color:#f0d18b;border-color:#d6ad61}
+    textarea{border:1px solid #b88a42;background:#160f1d}
+    .relacion-btn{border-color:#b88a42;background:linear-gradient(145deg,#392343,#1b1223)}
+    .zona-perfil strong{color:#f0d18b}
 </style>
     </head>
     <body>
@@ -4097,7 +4191,12 @@ def perfil():
         {% if usuario['portada'] %}
         <img src="{{ imagen_url(usuario['portada']) }}">
         {% endif %}
-        <a class="editar-foto-portada" href="/editar_perfil" title="Cambiar portada">📷</a>
+        <form method="POST" action="/cambiar_portada" enctype="multipart/form-data" style="position:absolute;inset:0;z-index:6;margin:0">
+          <label for="nueva-portada" style="position:absolute;inset:0;display:block;cursor:pointer">
+            <span class="editar-foto-portada">📷</span>
+          </label>
+          <input id="nueva-portada" type="file" name="portada" accept="image/*" required style="display:none" onchange="this.form.submit()">
+        </form>
       </div>
 
       <div class="cabecera">
@@ -4165,6 +4264,20 @@ def perfil():
         <a href="#amigos">Amigos</a>
         <a href="#galeria">Galería</a>
       </nav>
+
+      <section class="usuarios-en-linea-perfil" aria-label="Usuarios en línea">
+        <h2>🟢 Cofrades en línea <span>{{ usuarios_en_linea|length }}</span></h2>
+        <div class="usuarios-en-linea-lista">
+          {% for persona in usuarios_en_linea %}
+          <a href="/usuario/{{ persona['nombre']|urlencode }}" class="usuario-en-linea">
+            {% if persona['foto_perfil'] %}<img src="{{ imagen_url(persona['foto_perfil']) }}" alt="">{% else %}<span class="usuario-en-linea-avatar">{{ persona['nombre'][:1]|upper }}</span>{% endif %}
+            <span>{{ persona['nombre'] }}</span><i></i>
+          </a>
+          {% else %}
+          <p class="vacio">Ahora mismo no hay otros cofrades conectados.</p>
+          {% endfor %}
+        </div>
+      </section>
 
       <div class="contenido" id="zona-privada">
         <div class="columna">
@@ -4337,6 +4450,7 @@ def perfil():
 
 <div class="tarjeta">
               <h2>¿Qué quieres compartir?</h2>
+              <p class="vacio">Tu publicación aparecerá también en Inicio y en tu perfil.</p>
               <form method="POST" action="/publicar" enctype="multipart/form-data"
 onsubmit="if(this.dataset.enviando)return false;this.dataset.enviando='1';this.querySelector('button[type=submit]').disabled=true;this.querySelector('button[type=submit]').textContent='Publicando...';return true;">
                 <input type="hidden" name="next" value="/perfil">
@@ -4400,7 +4514,15 @@ onsubmit="if(this.dataset.enviando)return false;this.dataset.enviando='1';this.q
                   <form class="comment-form ajax-comment-form" method="POST" action="/comentar/{{p['id']}}" style="display:none">
                     <input type="hidden" name="next" value="/perfil#publicacion-{{p['id']}}">
                     <textarea name="mensaje" rows="3" placeholder="Escribe tu comentario..." required></textarea>
-                    <button type="submit">PUBLICAR</button>
+                    <div class="emoji-cofrade" aria-label="Emojis cofrades">
+                      <button type="button" onclick="insertarEmojiComentario(this,'🎺')">🎺</button>
+                      <button type="button" onclick="insertarEmojiComentario(this,'🥁')">🥁</button>
+                      <button type="button" onclick="insertarEmojiComentario(this,'📯')">📯</button>
+                      <button type="button" onclick="insertarEmojiComentario(this,'🕯️')">🕯️</button>
+                      <button type="button" onclick="insertarEmojiComentario(this,'🔥')">🔥</button>
+                      <button type="button" onclick="insertarEmojiComentario(this,'🙏')">🙏</button>
+                    </div>
+                    <button type="submit">Publicar comentario</button>
                   </form>
 
                   <button type="button"
@@ -4418,7 +4540,10 @@ onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
 
                 <div class="comments-list">
                   {% for c in p['comentarios'] %}
-                  <div class="muted"><strong>{{c['usuario']}}</strong>: {{c['mensaje']}}</div>
+                  <div class="comentario-facebook">
+                    <span class="comentario-avatar">{{ c['usuario'][:1]|upper }}</span>
+                    <div class="comentario-globo"><strong><a href="/usuario/{{ c['usuario']|urlencode }}">{{ c['usuario'] }}</a></strong><p>{{ c['mensaje'] }}</p><small>{{ c['fecha'] or '' }}</small></div>
+                  </div>
                   {% endfor %}
                 </div>
               </div>
@@ -4436,6 +4561,17 @@ onsubmit="return confirm('¿Eliminar esta publicación definitivamente?')">
     </div>
 
 <script>
+function insertarEmojiComentario(boton, emoji) {
+  const formulario = boton.closest('form');
+  const campo = formulario ? formulario.querySelector('textarea[name="mensaje"]') : null;
+  if (!campo) return;
+  const inicio = campo.selectionStart ?? campo.value.length;
+  const fin = campo.selectionEnd ?? campo.value.length;
+  campo.value = campo.value.slice(0, inicio) + emoji + campo.value.slice(fin);
+  campo.focus();
+  const posicion = inicio + emoji.length;
+  campo.setSelectionRange(posicion, posicion);
+}
 function renovarPresenciaPerfil() {
   fetch('/presencia/ping', {
     method: 'POST',
@@ -4847,13 +4983,22 @@ async function prepararHistoriaVideo(input) {
         }
 
         const comentario = document.createElement("div");
-        comentario.className = "muted";
+        comentario.className = "comentario-facebook";
 
+        const avatar = document.createElement("span");
+        avatar.className = "comentario-avatar";
+        avatar.textContent = (datos.usuario || "?").slice(0, 1).toUpperCase();
+
+        const globo = document.createElement("div");
+        globo.className = "comentario-globo";
         const autor = document.createElement("strong");
         autor.textContent = datos.usuario;
-
-        comentario.appendChild(autor);
-        comentario.appendChild(document.createTextNode(": " + datos.mensaje));
+        const texto = document.createElement("p");
+        texto.textContent = datos.mensaje;
+        const fecha = document.createElement("small");
+        fecha.textContent = datos.fecha || "Ahora";
+        globo.append(autor, texto, fecha);
+        comentario.append(avatar, globo);
         lista.appendChild(comentario);
 
         form.reset();
@@ -5065,6 +5210,13 @@ def perfil_publico(nombre):
         if not usuario:
             return redirect("/")
 
+        presencia_publica = con.execute(
+            "SELECT ultima_actividad > NOW() - INTERVAL '90 seconds' AS conectado FROM presencia_usuarios WHERE usuario=?",
+            (nombre,)
+        ).fetchone()
+        conectado_publico = bool(presencia_publica["conectado"]) if presencia_publica else False
+        usuarios_en_linea = cargar_usuarios_en_linea(con, excluir=nombre, limite=16)
+
         siguiendo = con.execute(
             "SELECT id FROM seguimientos WHERE seguidor=? AND seguido=?",
             (actual, nombre)
@@ -5088,9 +5240,27 @@ def perfil_publico(nombre):
         ).fetchone()["total"]
 
         publicaciones = con.execute(
-            "SELECT * FROM publicaciones WHERE usuario=? ORDER BY fecha DESC",
+            """SELECT p.*,
+                      COALESCE((SELECT COUNT(*) FROM likes l WHERE l.publicacion_id=p.id),0) AS total_likes
+               FROM publicaciones p WHERE p.usuario=? ORDER BY p.fecha DESC""",
             (nombre,)
         ).fetchall()
+
+        comentarios_por_post = {}
+        if publicaciones:
+            ids_publicaciones = [p["id"] for p in publicaciones]
+            marcadores_publicaciones = ",".join(["?"] * len(ids_publicaciones))
+            filas_comentarios = con.execute(
+                f"""SELECT c.*, TO_CHAR(c.fecha, 'DD/MM/YYYY HH24:MI') AS fecha
+                       FROM comentarios c
+                       WHERE c.publicacion_id IN ({marcadores_publicaciones})
+                       ORDER BY c.fecha, c.id""",
+                tuple(ids_publicaciones)
+            ).fetchall()
+            for comentario in filas_comentarios:
+                comentarios_por_post.setdefault(comentario["publicacion_id"], []).append(comentario)
+        for publicacion in publicaciones:
+            publicacion["comentarios"] = comentarios_por_post.get(publicacion["id"], [])
 
         comentarios_perfil = con.execute(
             """SELECT usuario, mensaje, fecha
@@ -5155,6 +5325,7 @@ def perfil_publico(nombre):
         {% endif %}
 
         <h1>{{ usuario['nombre'] }}</h1>
+        <p style="color:{{ '#35ed79' if conectado_publico else '#aaa' }}">● {{ 'En línea' if conectado_publico else 'Desconectado' }}</p>
         {% if usuario['ciudad'] %}<p>📍 {{ usuario['ciudad'] }}</p>{% endif %}
         <p class="bio">{{ usuario['biografia'] or "Todavía no ha escrito su biografía." }}</p>
 
@@ -5199,6 +5370,31 @@ def perfil_publico(nombre):
             <a href="/relaciones/seguidos/{{ usuario['nombre'] }}">Ver seguidos</a>
         </p>
 
+        <section style="background:#30233d;padding:14px;border-radius:12px;margin:18px 0">
+          <h2>🟢 Cofrades en línea</h2>
+          <div style="display:flex;gap:8px;overflow-x:auto">
+            {% for persona in usuarios_en_linea %}
+            <a href="/usuario/{{ persona['nombre']|urlencode }}" style="display:flex;align-items:center;gap:6px;flex:0 0 auto;color:white;text-decoration:none;background:#21182b;padding:7px 10px;border-radius:20px">
+              {% if persona['foto_perfil'] %}<img src="{{ imagen_url(persona['foto_perfil']) }}" style="width:28px;height:28px;border-radius:50%;object-fit:cover">{% else %}<span>👤</span>{% endif %}
+              <span>{{ persona['nombre'] }}</span><span style="color:#35ed79">●</span>
+            </a>
+            {% else %}<span style="color:#b9aabe">No hay otros cofrades conectados ahora.</span>{% endfor %}
+          </div>
+        </section>
+
+{% if actual == usuario['nombre'] %}
+<section style="background:#30233d;padding:16px;border-radius:12px;margin:18px 0">
+  <h2>¿Qué quieres compartir?</h2>
+  <p style="color:#cbbbd5">Tu publicación aparecerá también en Inicio y en tu perfil.</p>
+  <form method="POST" action="/publicar" enctype="multipart/form-data">
+    <input type="hidden" name="next" value="/usuario/{{ usuario['nombre']|urlencode }}">
+    <textarea name="mensaje" maxlength="5000" placeholder="¿Qué está pasando en el mundo cofrade?" style="width:100%;min-height:90px;padding:12px;background:#17111f;color:white;border:1px solid #654b70;border-radius:9px"></textarea>
+    <input type="text" name="ubicacion" maxlength="250" placeholder="📍 Añade una ubicación" style="width:100%;padding:10px;background:#17111f;color:white;border:1px solid #654b70;border-radius:9px">
+    <input type="file" name="imagen" accept="image/*,video/mp4,video/webm,video/quicktime">
+    <button class="boton" type="submit">Publicar en COFRADES</button>
+  </form>
+</section>
+{% endif %}
 
 <section style="background:#30233d;padding:18px;border-radius:14px;margin:20px 0" id="galeria">
   <h2>📸 {{ galeria['nombre'] }}</h2>
@@ -5253,7 +5449,7 @@ def perfil_publico(nombre):
 
         <h2>Publicaciones</h2>
         {% for p in publicaciones %}
-            <div class="publicacion">
+            <div class="publicacion" id="publicacion-{{ p['id'] }}">
                 <p>{{ p['mensaje'] }}</p>
                 {% if p['ubicacion'] %}
                     <p style="color:#d6b36a">📍 {{ p['ubicacion'] }}</p>
@@ -5264,6 +5460,28 @@ def perfil_publico(nombre):
                     </video>
                 {% elif p['imagen'] %}
                     <img src="{{ imagen_url(p['imagen']) }}" style="max-width:100%;border-radius:12px">
+                {% endif %}
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px">
+                  <form method="POST" action="/like/{{ p['id'] }}">
+                    <input type="hidden" name="next" value="/usuario/{{ usuario['nombre']|urlencode }}#publicacion-{{ p['id'] }}">
+                    <button class="boton" type="submit">♡ Me gusta ({{ p['total_likes'] }})</button>
+                  </form>
+                  <a class="boton" href="#comentarios-{{ p['id'] }}">Comentar</a>
+                </div>
+                <div class="comments-list" id="comentarios-{{ p['id'] }}">
+                  {% for c in p['comentarios'] %}
+                  <div class="comentario-facebook"><span class="comentario-avatar">{{ c['usuario'][:1]|upper }}</span><div class="comentario-globo"><strong><a href="/usuario/{{ c['usuario']|urlencode }}">{{ c['usuario'] }}</a></strong><p>{{ c['mensaje'] }}</p><small>{{ c['fecha'] or '' }}</small></div></div>
+                  {% endfor %}
+                </div>
+                {% if actual %}
+                <form method="POST" action="/comentar/{{ p['id'] }}" style="margin-top:10px">
+                  <input type="hidden" name="next" value="/usuario/{{ usuario['nombre']|urlencode }}#publicacion-{{ p['id'] }}">
+                  <textarea name="mensaje" maxlength="1000" required placeholder="Escribe un comentario..." style="width:100%;min-height:70px;padding:10px;background:#17111f;color:white;border:1px solid #654b70;border-radius:9px"></textarea>
+                  <div class="emoji-cofrade">
+                    <button type="button" onclick="insertarEmojiComentario(this,'🎺')">🎺</button><button type="button" onclick="insertarEmojiComentario(this,'🥁')">🥁</button><button type="button" onclick="insertarEmojiComentario(this,'📯')">📯</button><button type="button" onclick="insertarEmojiComentario(this,'🕯️')">🕯️</button><button type="button" onclick="insertarEmojiComentario(this,'🔥')">🔥</button><button type="button" onclick="insertarEmojiComentario(this,'🙏')">🙏</button>
+                  </div>
+                  <button class="boton" type="submit">Publicar comentario</button>
+                </form>
                 {% endif %}
             </div>
         {% else %}
@@ -5276,6 +5494,17 @@ def perfil_publico(nombre):
         </button>
 
         <script>
+        function insertarEmojiComentario(boton, emoji) {
+          const formulario = boton.closest('form');
+          const campo = formulario ? formulario.querySelector('textarea[name="mensaje"]') : null;
+          if (!campo) return;
+          const inicio = campo.selectionStart ?? campo.value.length;
+          const fin = campo.selectionEnd ?? campo.value.length;
+          campo.value = campo.value.slice(0, inicio) + emoji + campo.value.slice(fin);
+          campo.focus();
+          const posicion = inicio + emoji.length;
+          campo.setSelectionRange(posicion, posicion);
+        }
         function compartirPerfil(url) {
           if (navigator.share) {
             navigator.share({title: 'COFRADES', url: url});
@@ -5298,7 +5527,9 @@ def perfil_publico(nombre):
          comentarios_perfil=comentarios_perfil,
          galeria=galeria, fotos_galeria=fotos_galeria,
          videos_galeria=videos_galeria,
-         puede_ver_galeria=puede_ver_galeria)
+         puede_ver_galeria=puede_ver_galeria,
+         usuarios_en_linea=usuarios_en_linea,
+         conectado_publico=conectado_publico)
 
 
 @app.route("/relaciones/<tipo>/<nombre>")
@@ -5358,6 +5589,29 @@ def relaciones(tipo, nombre):
     </div></body></html>
     """, tipo=tipo, nombre=nombre, filas=filas)
 
+
+
+@app.route("/cambiar_portada", methods=["POST"])
+def cambiar_portada():
+    if not session.get("usuario"):
+        return redirect("/")
+
+    archivo = request.files.get("portada")
+    if not archivo or not archivo.filename:
+        return redirect("/perfil")
+
+    extension = archivo.filename.rsplit(".", 1)[-1].lower()
+    if extension not in ("jpg", "jpeg", "png", "gif", "webp"):
+        return "Formato de imagen no permitido", 400
+
+    nombre_archivo = guardar_en_cloudinary(archivo)
+    with db() as con:
+        con.execute(
+            "UPDATE usuarios SET portada=? WHERE nombre=?",
+            (nombre_archivo, session["usuario"])
+        )
+
+    return redirect("/perfil")
 
 
 @app.route("/editar_perfil", methods=["GET"])
@@ -5552,7 +5806,7 @@ def editar_perfil():
         )
     )
 
-    datos_recuperacion = bool(ciudad or anio_texto or respuesta)
+    datos_recuperacion = bool(ciudad and anio_texto and respuesta)
     anio = None
 
     if datos_recuperacion:
