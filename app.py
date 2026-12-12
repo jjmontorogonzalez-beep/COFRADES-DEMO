@@ -2627,38 +2627,62 @@ def subir_historia_perfil():
     if not archivo or not archivo.filename:
         return "Selecciona una foto o un vídeo.", 400
 
-    try:
-        url = guardar_archivo_historia(archivo)
-    except Exception:
-        return "No se pudo subir el archivo. Comprueba el formato e inténtalo de nuevo.", 400
+    extension = archivo.filename.rsplit(".", 1)[-1].lower() if "." in archivo.filename else ""
+    extensiones_imagen = ("jpg", "jpeg", "png", "gif", "webp")
+    extensiones_video = ("mp4", "mov", "webm", "m4v")
+    extensiones_validas = extensiones_imagen + extensiones_video
 
-    tipo = "video" if archivo.mimetype.startswith("video/") else "imagen"
+    if extension not in extensiones_validas:
+        return "Formato de archivo no permitido.", 400
 
-    # Los vídeos de historias se publican como un fragmento de hasta 25 segundos.
+    tipo = "video" if extension in extensiones_video else "imagen"
+
+    # Validar el fragmento antes de subir el archivo.
+    inicio = 0.0
+    duracion = 25.0
+
     if tipo == "video":
         try:
             inicio = float(request.form.get("inicio_video", "0") or 0)
             fin = float(request.form.get("fin_video", "25") or 25)
+            duracion = fin - inicio
         except (TypeError, ValueError):
             return "El intervalo del vídeo no es válido.", 400
-        duracion = fin - inicio
+
         if inicio < 0 or duracion <= 0 or duracion > 25:
             return "Selecciona un fragmento de entre 1 y 25 segundos.", 400
-        # Cloudinary aplica el recorte al reproducir el vídeo, sin volver a subirlo.
-        if "/video/upload/" in url:
-            transformacion = f"so_{inicio:.3f},du_{duracion:.3f}"
-            url = url.replace("/video/upload/", f"/video/upload/{transformacion}/", 1)
 
-    with db() as con:
-        con.execute(
-            """INSERT INTO historias(usuario,texto,archivo,tipo,expira_en)
-               VALUES(?,?,?,?,?)""",
-            (usuario, None, url, tipo, datetime.now() + timedelta(hours=24))
-        )
+    # Subir el archivo y dejar constancia del error real en los registros.
+    try:
+        url = guardar_archivo_historia(archivo)
+        if not url:
+            raise ValueError("Cloudinary no devolvió una URL para la historia.")
+
+        if tipo == "video" and "/video/upload/" in url:
+            transformacion = f"so_{inicio:.3f},du_{duracion:.3f}"
+            url = url.replace(
+                "/video/upload/",
+                f"/video/upload/{transformacion}/",
+                1
+            )
+
+    except Exception:
+        app.logger.exception("Error subiendo historia para el usuario %s", usuario)
+        return "No se pudo subir la historia. Se ha registrado el error para poder corregirlo.", 500
+
+    # Guardar la historia en la base de datos.
+    try:
+        with db() as con:
+            con.execute(
+                """INSERT INTO historias(usuario,texto,archivo,tipo,expira_en)
+                   VALUES(?,?,?,?,?)""",
+                (usuario, None, url, tipo, datetime.now() + timedelta(hours=24))
+            )
+    except Exception:
+        app.logger.exception("Error guardando la historia en la base de datos para %s", usuario)
+        return "El archivo se ha subido, pero no se pudo guardar la historia. Se ha registrado el error.", 500
 
     return redirect("/perfil")
-
-
 
 @app.route("/historias/ver/<nombre>/<int:hid>")
 def redirigir_historias_antiguas(nombre, hid):
