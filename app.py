@@ -1230,6 +1230,31 @@ font-size:19px;animation:humoSube 2s infinite}
   </div>
 </div>
 
+
+<style>
+.marquesina-cofrades{
+width:100%;height:62px;box-sizing:border-box;overflow:hidden;
+margin:14px 0 18px;padding:5px;border:2px solid #bd63ed;
+border-radius:9px;background:#080511;
+box-shadow:0 0 9px #bd42ff,inset 0 0 12px #70219b;
+}
+.marquesina-ventana{height:100%;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.marquesina-texto{
+display:inline-flex;width:max-content;flex-shrink:0;
+animation:cofrades-led 22s linear infinite;
+color:#ffe477;font-size:clamp(17px,4vw,24px);
+font-weight:900;letter-spacing:2px;
+text-shadow:0 0 5px #ffcf38,0 0 12px #ff9d00;
+}
+.marquesina-texto span{padding-right:60px}
+@keyframes cofrades-led{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+</style>
+<div class="marquesina-cofrades">
+<div class="marquesina-ventana">
+<div class="marquesina-texto">
+<span>✝ COFRADES · NOTICIAS · AVISOS · ACTUALIDAD COFRADE · BIENVENIDOS A NUESTRA COMUNIDAD ·</span>
+<span aria-hidden="true">✝ COFRADES · NOTICIAS · AVISOS · ACTUALIDAD COFRADE · BIENVENIDOS A NUESTRA COMUNIDAD ·</span>
+</div></div></div>
 <div class="card welcome">
 <div class="welcome-content">
 <div class="welcome-text">
