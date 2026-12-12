@@ -1237,52 +1237,53 @@ font-size:19px;animation:humoSube 2s infinite}
 .historia-video-fondo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:42px;color:#f0d48e;background:linear-gradient(145deg,#48305e,#160e20)}
 @media(max-width:600px){.historia-item,.historia-crear{flex-basis:100px;height:165px}.historia-crear .crear-foto{height:110px}}
 
-/* COFRADES_TARJETA_HISTORIA_NEON_VERDE */
+/* COFRADES_TARJETA_HISTORIA_NEON_VERDE - borde perimetral fino */
+@property --cofrades-ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 .historia-crear{
   position:relative!important;isolation:isolate;overflow:hidden;
-  border:0!important;background:#100b18!important;
-  border-radius:15px!important;
+  border:0!important;background:#100b18!important;border-radius:15px!important;
 }
 .historia-crear .crear-foto{
   position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
   box-sizing:border-box;background-image:url('/static/crear-historia.png')!important;
-  background-size:cover!important;background-position:center!important;
-  background-repeat:no-repeat!important;z-index:0;
-  align-items:flex-start!important;justify-content:flex-start!important;
-  padding:12px 0 0!important;font-size:0!important;
+  background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;
+  z-index:0;font-size:0!important;padding:0!important;
 }
 .historia-crear .crear-foto::after{
   content:"";position:absolute;inset:0;
-  background:linear-gradient(180deg,rgba(0,0,0,.20),transparent 42%,rgba(0,0,0,.48));
+  background:linear-gradient(180deg,rgba(0,0,0,.12),transparent 45%,rgba(0,0,0,.52));
   pointer-events:none;
 }
-.historia-crear strong{
-  position:absolute!important;z-index:2;left:0;right:0;bottom:13px;
-  margin:0!important;text-align:center;font-size:12px!important;
-  color:#fff!important;text-shadow:0 1px 5px #000,0 0 8px #000;
+/* Signo + centrado en la fotografía */
+.historia-crear .crear-foto span{
+  position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+  z-index:2!important;font-size:42px!important;line-height:1!important;color:#f0d48e!important;
+  text-shadow:0 1px 8px #000,0 0 10px rgba(0,0,0,.8)!important;
 }
+.historia-crear strong{
+  position:absolute!important;z-index:4!important;left:0!important;right:0!important;bottom:13px!important;
+  margin:0!important;text-align:center!important;font-size:12px!important;color:#fff!important;
+  text-shadow:0 1px 5px #000,0 0 8px #000!important;
+}
+/* Un destello verde fino recorre el marco cuadrado, sin girar ni invadir la foto. */
 .historia-crear::after{
-  content:"";position:absolute;inset:0;border-radius:15px;padding:1.2px;
-  background:conic-gradient(from 0deg,transparent 0deg 285deg,#24ff35 315deg,#caffce 324deg,#24ff35 333deg,transparent 350deg 360deg);
+  content:"";position:absolute;inset:0;border-radius:15px;padding:1.4px;pointer-events:none;z-index:5;
+  background:conic-gradient(from var(--cofrades-ang),transparent 0deg 300deg,#20ff45 326deg,#d8ffe0 332deg,#20ff45 338deg,transparent 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;
-  animation:cofrades-borde-verde 3.2s linear infinite;
-  pointer-events:none;z-index:3;
+  animation:cofrades-perimetro-verde 3.8s linear infinite;
 }
-@keyframes cofrades-borde-verde{to{transform:rotate(360deg)}}
-/* El selector técnico no debe aparecer dentro de la tarjeta de inicio. */
-.historia-crear label:has(select[name="musica"]){display:none!important}
-.historia-crear select[name="musica"]{display:none!important}
-.historia-crear input[type="file"]{z-index:4!important}
+@keyframes cofrades-perimetro-verde{to{--cofrades-ang:360deg}}
+.historia-crear label:has(select[name="musica"]),.historia-crear select[name="musica"]{display:none!important}
+.historia-crear input[type="file"]{z-index:6!important}
 @media(max-width:600px){.historia-crear .crear-foto{height:100%!important}}
-
 </style>
 
 <div class="cofrades-historias">
   <div class="historias-carrusel">
     <form class="historia-crear" action="/historia/subir" method="POST" enctype="multipart/form-data">
-      <div class="crear-foto"><span style="position:relative;z-index:2;font-size:42px;line-height:1;color:#f0d48e;text-shadow:0 1px 8px #000">＋</span></div>
-      <strong>Crear historia</strong>
+      <div class="crear-foto"><span>＋</span></div>
+      <strong>Añadir historia</strong>
       <input type="hidden" name="inicio_video" value="0">
       <input type="hidden" name="fin_video" value="25">
       <input type="file" name="archivo" accept="image/*,video/*" required
