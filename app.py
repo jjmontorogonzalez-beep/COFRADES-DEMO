@@ -1308,7 +1308,7 @@ font-size:19px;animation:humoSube 2s infinite}
   animation:cofrades-perimetro-verde 3.8s linear infinite;
 }
 @keyframes cofrades-perimetro-verde{to{--cofrades-ang:360deg}}
-.historia-crear label:has(select[name="musica"]),.historia-crear select[name="musica"]{display:none!important}
+.historia-crear label:has(select[name="musica"]){display:block!important;position:relative!important;z-index:7!important;margin:8px 0!important;padding:8px!important;background:#21182c!important;border:1px solid #b88a42!important;border-radius:9px!important;color:#e5c477!important}.historia-crear select[name="musica"]{display:block!important;position:relative!important;z-index:7!important;width:100%!important;min-width:0!important}
 .historia-crear input[type="file"]{z-index:6!important}
 @media(max-width:600px){.historia-crear .crear-foto{height:100%!important}}
 </style>
@@ -4389,6 +4389,52 @@ def perfil():
     textarea{border:1px solid #b88a42;background:#160f1d}
     .relacion-btn{border-color:#b88a42;background:linear-gradient(145deg,#392343,#1b1223)}
     .zona-perfil strong{color:#f0d18b}
+
+
+    /* Ajustes definitivos del perfil: marquesina horizontal y editor plegado */
+    .estado-led-marco{
+      display:flex!important;flex-direction:row!important;align-items:center!important;
+      justify-content:space-between!important;gap:12px!important;width:100%!important;
+      max-width:900px!important;min-height:78px!important;height:auto!important;
+      margin:20px auto 16px!important;padding:12px 22px!important;
+      border:3px double #d6b36a!important;border-radius:24px!important;
+      background:radial-gradient(ellipse at center,#08240d 0%,#07140b 65%,#160f1d 100%)!important;
+      box-shadow:0 0 10px #d6b36a, inset 0 0 15px #35ff4428!important;
+      overflow:visible!important;
+    }
+    .estado-led-interior{flex:1 1 auto!important;min-width:0!important;text-align:center!important;padding:0!important}
+    .estado-led-texto{
+      display:block!important;margin:0!important;color:#8cff75!important;
+      font-family:monospace!important;font-size:clamp(14px,2.4vw,22px)!important;
+      font-weight:900!important;letter-spacing:1px!important;line-height:1.25!important;
+      text-shadow:0 0 5px #37ff24,0 0 12px #37ff24!important;
+      white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important;
+    }
+    .canastilla-adorno{flex:0 0 auto!important;font-size:clamp(20px,4vw,34px)!important}
+    .estado-led-detalle{position:relative!important;flex:0 0 auto!important;z-index:10!important}
+    .estado-led-detalle>summary{
+      list-style:none!important;display:grid!important;place-items:center!important;
+      width:42px!important;height:42px!important;border:2px solid #d6b36a!important;
+      border-radius:9px!important;background:linear-gradient(145deg,#073b12,#07150a)!important;
+      color:#fff!important;font-size:25px!important;cursor:pointer!important;
+      box-shadow:0 0 8px #2cff35!important;
+    }
+    .estado-led-detalle>summary::-webkit-details-marker{display:none!important}
+    .estado-led-editar{
+      position:absolute!important;right:0!important;top:calc(100% + 9px)!important;
+      display:flex!important;gap:6px!important;align-items:center!important;
+      width:min( min(78vw, 340px), 340px)!important;margin:0!important;padding:9px!important;
+      background:#21182c!important;border:1px solid #d6b36a!important;border-radius:12px!important;
+      box-shadow:0 8px 24px #000b!important;
+    }
+    .estado-led-editar input{flex:1 1 auto!important;min-width:0!important;width:1px!important}
+    .estado-led-editar button{flex:0 0 38px!important;width:38px!important;height:34px!important}
+    @media(max-width:600px){
+      .estado-led-marco{min-height:72px!important;padding:9px 10px!important;gap:7px!important;margin:18px auto 14px!important}
+      .estado-led-texto{font-size:clamp(13px,3.8vw,17px)!important;letter-spacing:.3px!important}
+      .canastilla-adorno{font-size:20px!important}
+      .estado-led-detalle>summary{width:36px!important;height:36px!important;font-size:22px!important}
+    }
 </style>
     </head>
     <body>
@@ -4427,13 +4473,6 @@ def perfil():
             <input type="hidden" name="fin_video" value="25">
             <input id="subir-historia-perfil" type="file" name="archivo" accept="image/*,video/mp4,video/webm,video/quicktime" required onchange="prepararHistoriaVideo(this)" style="display:none">
 
-    <label style="display:block;margin:10px 0;color:#e5c477">
-      🎼 Música de la historia/publicación
-      <select name="musica" style="display:block;width:100%;padding:10px;margin-top:5px;background:#17111f;color:white;border:1px solid #b88a42;border-radius:8px">
-        <option value="">Sin música</option>
-        <option value="la-pasion">La Pasión · Tres Caídas de Triana</option>
-      </select>
-    </label>
 </form>
         </div>
         <span class="estado-texto {{ 'estado-offline' if not conectado else '' }}"><span class="punto-mini"></span>{{ 'En línea' if conectado else 'Desconectado' }}</span>
@@ -4447,16 +4486,18 @@ def perfil():
         {% endif %}
 
         <section class="estado-led-marco" aria-label="Estado de 24 horas">
-          <span class="canastilla-adorno izquierda">✥</span>
+          <span class="canastilla-adorno izquierda" aria-hidden="true">✥</span>
           <div class="estado-led-interior">
-            <span class="estado-led-titulo">✦ ESTADO · 24 HORAS ✦</span>
-            <div class="estado-led-texto">{{ estado_perfil['texto'] if estado_perfil else 'Comparte tu estado cofrade' }}</div>
+            <div class="estado-led-texto">{{ estado_perfil['texto'] if estado_perfil else '✦ Mi estado (24 horas) ✦' }}</div>
           </div>
-          <span class="canastilla-adorno derecha">✥</span>
-          <form class="estado-led-editar" method="POST" action="/perfil/estado">
-            <input name="estado" maxlength="180" value="{{ estado_perfil['texto'] if estado_perfil else '' }}" placeholder="Escribe tu estado..." required>
-            <button type="submit" title="Publicar o editar estado">✎</button>
-          </form>
+          <details class="estado-led-detalle">
+            <summary title="Editar estado" aria-label="Editar estado">✎</summary>
+            <form class="estado-led-editar" method="POST" action="/perfil/estado">
+              <input name="estado" maxlength="180" value="{{ estado_perfil['texto'] if estado_perfil else '' }}" placeholder="Escribe tu estado..." required>
+              <button type="submit" title="Guardar estado">✓</button>
+            </form>
+          </details>
+          <span class="canastilla-adorno derecha" aria-hidden="true">✥</span>
         </section>
 
         <div class="estadisticas">
