@@ -335,7 +335,11 @@ with db() as con:
             expira_en TIMESTAMPTZ NOT NULL
         )
     """)
+    con.execute("ALTER TABLE estados_perfil ADD COLUMN IF NOT EXISTS texto TEXT")
+    con.execute("ALTER TABLE estados_perfil ADD COLUMN IF NOT EXISTS creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()")
+    con.execute("ALTER TABLE estados_perfil ADD COLUMN IF NOT EXISTS expira_en TIMESTAMPTZ NOT NULL DEFAULT NOW()")
     con.execute("CREATE INDEX IF NOT EXISTS idx_estados_perfil_expira ON estados_perfil(expira_en)")
+
 
 with db() as con:
     con.execute("""
