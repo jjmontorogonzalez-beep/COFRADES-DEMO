@@ -4486,6 +4486,18 @@ def perfil():
       .estado-led-marco .canastilla-adorno{font-size:22px!important}
     }
 
+
+    .bio-marco-cofrade{display:block!important;width:100%!important;box-sizing:border-box!important;margin:18px 0 14px!important;padding:14px 16px!important;border:2px solid #c9a45b!important;border-radius:17px!important;background:linear-gradient(135deg,#30203b,#1a1222 72%)!important;box-shadow:0 0 0 1px #76552d,0 7px 20px #0008,inset 0 0 18px #d7b76b18!important}
+    .bio-marco-cabecera{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;color:#e8c879!important;font-size:11px!important;font-weight:900!important;letter-spacing:1.2px!important}
+    .bio-editar-toggle{display:inline-block!important;padding:7px 11px!important;border:1px solid #c9a45b!important;border-radius:8px!important;background:#24172e!important;color:#f2d89a!important;text-decoration:none!important;font-weight:bold!important;white-space:nowrap!important}
+    .bio-marco-cofrade .bio{max-width:none!important;margin:12px 0!important;line-height:1.55!important;font-size:15px!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+    .bio-presencia{display:flex!important;align-items:center!important;gap:8px!important;margin-top:10px!important;padding-top:9px!important;border-top:1px solid #8b6a3d!important;color:#8ee4a7!important;font-size:13px!important}
+    .bio-presencia small{margin-left:auto!important;color:#b9aabe!important;font-size:11px!important}
+    .bio-punto{width:10px!important;height:10px!important;flex:0 0 10px!important;border-radius:50%!important;background:#22c55e!important;box-shadow:0 0 8px #22c55e!important}
+    .bio-punto.offline{background:#9ca3af!important;box-shadow:none!important}
+    .perfil-composer{width:100%!important;box-sizing:border-box!important;margin:0 0 18px!important;border:1px solid #c9a45b!important;background:linear-gradient(135deg,#30203b,#211629)!important}
+    .perfil-composer textarea{min-height:95px!important}
+    @media(max-width:600px){.bio-marco-cofrade{padding:12px!important}.bio-marco-cofrade .bio{font-size:14px!important}.bio-marco-cabecera{font-size:10px!important}}
 </style>
     </head>
     <body>
@@ -4531,11 +4543,59 @@ def perfil():
         <h1 class="nombre">{{ usuario['nombre'] }}</h1>
         {% if usuario['ciudad'] %}<p>📍 {{ usuario['ciudad'] }}</p>{% endif %}
 
-        <div id="bio" class="bio bio-corta">{{ usuario['biografia'] or 'Todavía no has escrito tu biografía.' }}</div>
-        {% if usuario['biografia'] and usuario['biografia']|length > 100 %}
-        <button class="ver-mas" onclick="document.getElementById('bio').classList.toggle('bio-corta');this.textContent=this.textContent==='Ver más'?'Ver menos':'Ver más'">Ver más</button>
-        {% endif %}
+        <section class="bio-marco-cofrade">
+          <div class="bio-marco-cabecera">
+            <span>✦ MI PRESENTACIÓN COFRADE ✦</span>
+            <a class="bio-editar-toggle" href="/editar_perfil">✎ Editar</a>
+          </div>
+          <div id="bio" class="bio">{{ usuario['biografia'] or 'Todavía no has escrito tu biografía.' }}</div>
+          <div class="bio-presencia">
+            <span class="bio-punto {{ 'offline' if not conectado else '' }}"></span>
+            <strong>{{ 'En línea' if conectado else 'Desconectado' }}</strong>
+            <small>Conexión</small>
+          </div>
+        </section>
 
+
+
+<div class="tarjeta perfil-composer">
+              <h2>¿Qué quieres compartir?</h2>
+              <p class="vacio">Tu publicación aparecerá también en Inicio y en tu perfil.</p>
+              <form method="POST" action="/publicar" enctype="multipart/form-data"
+onsubmit="if(this.dataset.enviando)return false;this.dataset.enviando='1';this.querySelector('button[type=submit]').disabled=true;this.querySelector('button[type=submit]').textContent='Publicando...';return true;">
+                <input type="hidden" name="next" value="/perfil">
+                <textarea name="mensaje" maxlength="5000" placeholder="¿Qué está pasando en el mundo cofrade?"></textarea>
+
+                <p>
+                  <input type="text" name="ubicacion" maxlength="250"
+                         placeholder="📍 Añade una ubicación">
+                </p>
+
+                <div class="selector-foto">
+                  <label class="boton-archivo" for="archivo-publicacion">📷 Elegir foto o vídeo</label>
+                  <input class="archivo-oculto" id="archivo-publicacion"
+                         type="file" name="imagen"
+                         accept="image/*,video/mp4,video/webm,video/quicktime">
+                  <span class="nombre-archivo" id="nombre-publicacion">Ningún archivo seleccionado</span>
+                </div>
+
+                <button class="boton" type="submit">Publicar</button>
+
+    <label style="display:block;margin:10px 0;color:#e5c477">
+      🎼 Música de la historia/publicación
+      <select name="musica" style="display:block;width:100%;padding:10px;margin-top:5px;background:#17111f;color:white;border:1px solid #b88a42;border-radius:8px">
+        <option value="">Sin música</option>
+        <option value="la-pasion">La Pasión · Tres Caídas de Triana</option>
+      </select>
+    </label>
+</form>
+              <script>
+                document.getElementById('archivo-publicacion').addEventListener('change', function() {
+                  document.getElementById('nombre-publicacion').textContent =
+                    this.files.length ? this.files[0].name : 'Ningún archivo seleccionado';
+                });
+              </script>
+            </div>
 
 
         <div class="estadisticas">
@@ -4755,44 +4815,6 @@ def perfil():
   </div>
 </section>
 
-<div class="tarjeta">
-              <h2>¿Qué quieres compartir?</h2>
-              <p class="vacio">Tu publicación aparecerá también en Inicio y en tu perfil.</p>
-              <form method="POST" action="/publicar" enctype="multipart/form-data"
-onsubmit="if(this.dataset.enviando)return false;this.dataset.enviando='1';this.querySelector('button[type=submit]').disabled=true;this.querySelector('button[type=submit]').textContent='Publicando...';return true;">
-                <input type="hidden" name="next" value="/perfil">
-                <textarea name="mensaje" maxlength="5000" placeholder="¿Qué está pasando en el mundo cofrade?"></textarea>
-
-                <p>
-                  <input type="text" name="ubicacion" maxlength="250"
-                         placeholder="📍 Añade una ubicación">
-                </p>
-
-                <div class="selector-foto">
-                  <label class="boton-archivo" for="archivo-publicacion">📷 Elegir foto o vídeo</label>
-                  <input class="archivo-oculto" id="archivo-publicacion"
-                         type="file" name="imagen"
-                         accept="image/*,video/mp4,video/webm,video/quicktime">
-                  <span class="nombre-archivo" id="nombre-publicacion">Ningún archivo seleccionado</span>
-                </div>
-
-                <button class="boton" type="submit">Publicar</button>
-
-    <label style="display:block;margin:10px 0;color:#e5c477">
-      🎼 Música de la historia/publicación
-      <select name="musica" style="display:block;width:100%;padding:10px;margin-top:5px;background:#17111f;color:white;border:1px solid #b88a42;border-radius:8px">
-        <option value="">Sin música</option>
-        <option value="la-pasion">La Pasión · Tres Caídas de Triana</option>
-      </select>
-    </label>
-</form>
-              <script>
-                document.getElementById('archivo-publicacion').addEventListener('change', function() {
-                  document.getElementById('nombre-publicacion').textContent =
-                    this.files.length ? this.files[0].name : 'Ningún archivo seleccionado';
-                });
-              </script>
-            </div>
 
 
 
