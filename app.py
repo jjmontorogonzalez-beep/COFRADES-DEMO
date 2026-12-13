@@ -4435,6 +4435,57 @@ def perfil():
       .canastilla-adorno{font-size:20px!important}
       .estado-led-detalle>summary{width:36px!important;height:36px!important;font-size:22px!important}
     }
+
+
+    /* Estado de 24 horas: escritura directa y caja ornamental protagonista */
+    .estado-led-marco{
+      display:flex!important;align-items:center!important;justify-content:space-between!important;
+      gap:10px!important;width:100%!important;max-width:920px!important;min-height:108px!important;
+      margin:24px auto 20px!important;padding:14px 20px!important;
+      border:3px double #e1bd70!important;border-radius:26px!important;
+      background:linear-gradient(135deg,#21142b 0%,#38213d 48%,#17101f 100%)!important;
+      box-shadow:0 0 0 2px #8f672d,0 0 18px #d8ad5b88,inset 0 0 22px #e8c87922!important;
+      overflow:visible!important;
+    }
+    .estado-led-form-directo{
+      flex:1 1 auto!important;min-width:0!important;display:flex!important;align-items:center!important;
+      gap:10px!important;margin:0!important;padding:10px 12px!important;
+      border:1px solid #c9a65e!important;border-radius:14px!important;
+      background:linear-gradient(180deg,#100d17,#191020)!important;
+      box-shadow:inset 0 0 12px #0009!important;
+    }
+    .estado-led-etiqueta{
+      flex:0 0 auto!important;color:#e8c879!important;font-size:10px!important;
+      font-weight:900!important;letter-spacing:1.6px!important;white-space:nowrap!important;
+    }
+    .estado-led-escritura{
+      flex:1 1 auto!important;min-width:0!important;width:100%!important;
+      padding:8px 4px!important;border:0!important;outline:none!important;
+      background:transparent!important;color:#a8e99a!important;
+      font-family:monospace!important;font-size:15px!important;font-weight:700!important;
+      letter-spacing:.35px!important;text-shadow:0 0 3px #4ba94a!important;
+      box-shadow:none!important;
+    }
+    .estado-led-escritura::placeholder{color:#9e9a9f!important;text-shadow:none!important;opacity:1!important}
+    .estado-led-guardar{
+      flex:0 0 38px!important;width:38px!important;height:38px!important;
+      border:1px solid #f1d58e!important;border-radius:10px!important;
+      background:linear-gradient(145deg,#f6dfa0,#bd8d43)!important;color:#24172a!important;
+      font-size:19px!important;font-weight:900!important;cursor:pointer!important;
+    }
+    .estado-led-marco .canastilla-adorno{
+      color:#f8df9b!important;font-size:clamp(25px,4vw,38px)!important;
+      text-shadow:0 0 7px #d8ad5b!important;
+    }
+    @media(max-width:600px){
+      .estado-led-marco{min-height:94px!important;padding:10px 9px!important;gap:6px!important}
+      .estado-led-form-directo{gap:5px!important;padding:8px 7px!important}
+      .estado-led-etiqueta{font-size:8px!important;letter-spacing:.8px!important}
+      .estado-led-escritura{font-size:13px!important}
+      .estado-led-guardar{flex-basis:32px!important;width:32px!important;height:34px!important}
+      .estado-led-marco .canastilla-adorno{font-size:22px!important}
+    }
+
 </style>
     </head>
     <body>
@@ -4485,20 +4536,7 @@ def perfil():
         <button class="ver-mas" onclick="document.getElementById('bio').classList.toggle('bio-corta');this.textContent=this.textContent==='Ver más'?'Ver menos':'Ver más'">Ver más</button>
         {% endif %}
 
-        <section class="estado-led-marco" aria-label="Estado de 24 horas">
-          <span class="canastilla-adorno izquierda" aria-hidden="true">✥</span>
-          <div class="estado-led-interior">
-            <div class="estado-led-texto">{{ estado_perfil['texto'] if estado_perfil else '✦ Mi estado (24 horas) ✦' }}</div>
-          </div>
-          <details class="estado-led-detalle">
-            <summary title="Editar estado" aria-label="Editar estado">✎</summary>
-            <form class="estado-led-editar" method="POST" action="/perfil/estado">
-              <input name="estado" maxlength="180" value="{{ estado_perfil['texto'] if estado_perfil else '' }}" placeholder="Escribe tu estado..." required>
-              <button type="submit" title="Guardar estado">✓</button>
-            </form>
-          </details>
-          <span class="canastilla-adorno derecha" aria-hidden="true">✥</span>
-        </section>
+
 
         <div class="estadisticas">
           <span><strong>{{ publicaciones|length }}</strong> publicaciones</span>
@@ -5744,6 +5782,19 @@ def perfil_publico(nombre):
                 <p>Todavía no hay comentarios en este perfil.</p>
             {% endfor %}
         </section>
+
+        <section class="estado-led-marco" aria-label="Estado de 24 horas">
+          <span class="canastilla-adorno izquierda" aria-hidden="true">✥</span>
+          <form class="estado-led-form-directo" method="POST" action="/perfil/estado">
+            <label class="estado-led-etiqueta" for="estado-perfil-directo">ESTADO · 24 HORAS</label>
+            <input id="estado-perfil-directo" class="estado-led-escritura" name="estado"
+                   maxlength="180" value="{{ estado_perfil['texto'] if estado_perfil else '' }}"
+                   placeholder="Escribe tu estado aquí..." required>
+            <button type="submit" class="estado-led-guardar" title="Publicar estado">➤</button>
+          </form>
+          <span class="canastilla-adorno derecha" aria-hidden="true">✥</span>
+        </section>
+
 
         <h2>Publicaciones</h2>
         {% for p in publicaciones %}
