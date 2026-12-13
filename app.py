@@ -328,6 +328,17 @@ with db() as con:
 
 with db() as con:
     con.execute("""
+        CREATE TABLE IF NOT EXISTS estados_perfil (
+            usuario TEXT PRIMARY KEY REFERENCES usuarios(nombre) ON DELETE CASCADE,
+            texto TEXT NOT NULL,
+            creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            expira_en TIMESTAMPTZ NOT NULL
+        )
+    """)
+    con.execute("CREATE INDEX IF NOT EXISTS idx_estados_perfil_expira ON estados_perfil(expira_en)")
+
+with db() as con:
+    con.execute("""
         CREATE TABLE IF NOT EXISTS presencia_usuarios (
             usuario TEXT PRIMARY KEY,
             ultima_actividad TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -704,6 +715,25 @@ def ver_album_galeria(album_id):
     </html>
     """, album=album, elementos=elementos,
          es_propietario=es_propietario, imagen_url=imagen_url)
+
+@app.route("/perfil/estado", methods=["POST"])
+def publicar_estado_perfil():
+    usuario = session.get("usuario")
+    if not usuario:
+        return redirect("/")
+    texto = request.form.get("estado", "").strip()[:180]
+    if texto:
+        with db() as con:
+            con.execute("""
+                INSERT INTO estados_perfil(usuario, texto, creado_en, expira_en)
+                VALUES (?, ?, NOW(), NOW() + INTERVAL '24 hours')
+                ON CONFLICT (usuario) DO UPDATE SET
+                    texto=EXCLUDED.texto,
+                    creado_en=NOW(),
+                    expira_en=NOW() + INTERVAL '24 hours'
+            """, (usuario, texto))
+    return redirect("/perfil")
+
 
 @app.before_request
 def actualizar_presencia():
@@ -1237,110 +1267,46 @@ font-size:19px;animation:humoSube 2s infinite}
 .historia-video-fondo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:42px;color:#f0d48e;background:linear-gradient(145deg,#48305e,#160e20)}
 @media(max-width:600px){.historia-item,.historia-crear{flex-basis:100px;height:165px}.historia-crear .crear-foto{height:110px}}
 
-
-/* COFRADES_HISTORIAS_DORADO_LED_V2 */
+/* COFRADES_TARJETA_HISTORIA_NEON_VERDE - borde perimetral fino */
 @property --cofrades-ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-
-/* Todas las tarjetas conservan el marco dorado fino */
-.historia-item,.historia-crear{
-  border:1px solid #c5a15d!important;
-  border-radius:15px!important;
-  isolation:isolate;
-}
-
-/* La tarjeta para añadir mantiene la fotografía completa */
 .historia-crear{
-  position:relative!important;
-  overflow:hidden!important;
-  background:#100b18!important;
+  position:relative!important;isolation:isolate;overflow:hidden;
+  border:0!important;background:#100b18!important;border-radius:15px!important;
 }
 .historia-crear .crear-foto{
-  position:absolute!important;
-  inset:0!important;
-  width:100%!important;
-  height:100%!important;
-  box-sizing:border-box;
-  background-image:url('/static/crear-historia.png')!important;
-  background-size:cover!important;
-  background-position:center!important;
-  background-repeat:no-repeat!important;
-  z-index:0;
-  font-size:0!important;
-  padding:0!important;
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  box-sizing:border-box;background-image:url('/static/crear-historia.png')!important;
+  background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;
+  z-index:0;font-size:0!important;padding:0!important;
 }
 .historia-crear .crear-foto::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  background:linear-gradient(180deg,rgba(0,0,0,.12),transparent 40%,rgba(0,0,0,.58));
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(0,0,0,.12),transparent 45%,rgba(0,0,0,.52));
   pointer-events:none;
 }
-
-/* Signo + arriba y texto debajo: ambos dorados y centrados */
+/* Signo + centrado en la fotografía */
 .historia-crear .crear-foto span{
-  position:absolute!important;
-  left:50%!important;
-  top:40%!important;
-  transform:translate(-50%,-50%)!important;
-  z-index:2!important;
-  font-size:42px!important;
-  line-height:1!important;
-  color:#f0d48e!important;
+  position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+  z-index:2!important;font-size:42px!important;line-height:1!important;color:#f0d48e!important;
   text-shadow:0 1px 8px #000,0 0 10px rgba(0,0,0,.8)!important;
 }
 .historia-crear strong{
-  position:absolute!important;
-  z-index:4!important;
-  left:5px!important;
-  right:5px!important;
-  bottom:25px!important;
-  margin:0!important;
-  text-align:center!important;
-  font-size:12px!important;
-  color:#f0d48e!important;
+  position:absolute!important;z-index:4!important;left:0!important;right:0!important;bottom:13px!important;
+  margin:0!important;text-align:center!important;font-size:12px!important;color:#fff!important;
   text-shadow:0 1px 5px #000,0 0 8px #000!important;
 }
-
-/* LED verde que recorre el perímetro sin tapar la foto ni el nombre */
-.historia-item::before,.historia-crear::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  border-radius:15px;
-  padding:1.5px;
-  pointer-events:none;
-  z-index:5;
-  background:conic-gradient(
-    from var(--cofrades-ang),
-    transparent 0deg 300deg,
-    #20ff45 326deg,
-    #d8ffe0 332deg,
-    #20ff45 338deg,
-    transparent 360deg
-  );
+/* Un destello verde fino recorre el marco cuadrado, sin girar ni invadir la foto. */
+.historia-crear::after{
+  content:"";position:absolute;inset:0;border-radius:15px;padding:1.4px;pointer-events:none;z-index:5;
+  background:conic-gradient(from var(--cofrades-ang),transparent 0deg 300deg,#20ff45 326deg,#d8ffe0 332deg,#20ff45 338deg,transparent 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;
-  mask-composite:exclude;
+  -webkit-mask-composite:xor;mask-composite:exclude;
   animation:cofrades-perimetro-verde 3.8s linear infinite;
 }
 @keyframes cofrades-perimetro-verde{to{--cofrades-ang:360deg}}
-
-/* La selección de música y la carga siguen funcionando igual */
-.historia-crear label:has(select[name="musica"]),
-.historia-crear select[name="musica"]{display:none!important}
-.historia-crear input[type="file"]{
-  position:absolute!important;
-  inset:0!important;
-  width:100%!important;
-  height:100%!important;
-  opacity:0!important;
-  cursor:pointer;
-  z-index:6!important;
-}
-@media(max-width:600px){
-  .historia-crear .crear-foto{height:100%!important}
-}
-
+.historia-crear label:has(select[name="musica"]),.historia-crear select[name="musica"]{display:none!important}
+.historia-crear input[type="file"]{z-index:6!important}
+@media(max-width:600px){.historia-crear .crear-foto{height:100%!important}}
 </style>
 
 <div class="cofrades-historias">
@@ -2960,15 +2926,22 @@ body{margin:0;background:#08070b;color:white;font-family:Arial,sans-serif}
 #contador{position:absolute;bottom:90px;right:14px;font-size:11px;color:#ddd;z-index:8}
 #borrar-historia{position:absolute;right:12px;top:75px;z-index:12}
 #borrar-historia button{background:#7f1d1d;color:white;border:1px solid #fca5a5;border-radius:20px;padding:8px 12px}
+#editar-historia{position:absolute;right:12px;top:118px;z-index:12;display:none}
+#editar-historia button{background:#17111fdd;color:#fff;border:1px solid #e6bd65;border-radius:20px;padding:8px 13px;font-weight:bold;box-shadow:0 0 9px #d6b36a66}
+#editor-historia{display:none;position:absolute;z-index:30;left:12px;right:12px;bottom:78px;background:#211a29;border:1px solid #d6b36a;border-radius:16px;padding:15px;box-shadow:0 8px 30px #000b}
+#editor-historia h3{margin:0 0 10px;color:#f0d18b}
+#editor-historia select{width:100%;padding:11px;border:1px solid #d6b36a;border-radius:10px;background:#17111f;color:#fff;margin:8px 0}
+#editor-historia button{border-radius:18px;padding:9px 14px;background:linear-gradient(145deg,#f8e4a5,#b8893d);color:#21182c;border:1px solid #ffe3a0;font-weight:bold}
+#editor-historia .cancelar{background:#392942;color:#fff;border-color:#8a6c96}
 #acciones{position:absolute;bottom:12px;left:12px;right:12px;z-index:15;display:flex;align-items:center;gap:8px}
 #comentario{flex:1;min-width:0;border:1px solid #bba2c5;border-radius:22px;background:#211a29;color:white;padding:12px}
 #enviar,#tambor,#ver-comentarios{border:1px solid #d9b66e;border-radius:22px;background:#302238;color:white;padding:10px 13px;font-size:17px}
 #tambor{
  font-size:25px;
- background:linear-gradient(145deg,#51236d,#24102f);
- color:#f5d783;
- border:2px solid #d9b66e;
- box-shadow:0 0 12px #a879c855;
+ background:linear-gradient(145deg,#fff0b0 0%,#d6a83f 42%,#8d5c16 72%,#f8df91 100%);
+ color:#39220a;
+ border:2px solid #ffe9a8;
+ box-shadow:0 0 14px #e6bd65aa,inset 0 1px 4px #fff9;
  min-width:52px;
  cursor:pointer;
 }
@@ -2978,7 +2951,7 @@ body{margin:0;background:#08070b;color:white;font-family:Arial,sans-serif}
 }
 .bombo-volando{
  position:absolute;bottom:75px;right:28px;
- color:#f5d783;font-size:25px;font-weight:bold;
+ color:#f5d783;font-size:25px;font-weight:bold;text-shadow:0 0 8px #f5d783,0 2px 8px #000;
  text-shadow:0 2px 8px #000;
  animation:subirBombo .9s ease-out forwards;
 }
@@ -3019,6 +2992,13 @@ body{margin:0;background:#08070b;color:white;font-family:Arial,sans-serif}
  </div>
  <form id="borrar-historia" method="POST" style="display:none" onsubmit="return confirm('¿Quieres borrar esta historia? Esta acción no se puede deshacer.');">
   <button type="submit">🗑️ Borrar historia</button>
+ </form>
+ <div id="editar-historia"><button type="button" onclick="abrirEditorHistoria()">✎ Editar</button></div>
+ <form id="editor-historia" method="POST">
+  <h3>Editar historia</h3>
+  <label for="musica-editar">Música</label>
+  <select id="musica-editar" name="musica"><option value="">Sin música</option><option value="la-pasion">La Pasión · Tres Caídas de Triana</option></select>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="cancelar" onclick="cerrarEditorHistoria()">Cancelar</button><button type="submit">Guardar</button></div>
  </form>
  <div id="texto"></div>
  <div class="zona anterior" onclick="mover(-1)"></div>
@@ -3125,6 +3105,12 @@ function mostrar(){
  const borrar=document.getElementById('borrar-historia');
  if(h.usuario===actual){borrar.style.display='block';borrar.action='/historia/eliminar/'+h.id;}
  else{borrar.style.display='none';borrar.removeAttribute('action');}
+ const editar=document.getElementById('editar-historia');
+ const editor=document.getElementById('editor-historia');
+ editar.style.display=h.usuario===actual?'block':'none';
+ editor.action='/historia/'+h.id+'/editar';
+ document.getElementById('musica-editar').value=h.musica||'';
+ editor.style.display='none';
  document.getElementById('texto').textContent=h.texto||'';
  document.getElementById('contador').textContent=`${indice+1} / ${historias.length}`;
  document.getElementById('ver-comentarios').style.display=h.usuario===actual?'block':'none';
@@ -3159,6 +3145,8 @@ function mostrar(){
  }
  temporizador=setTimeout(()=>mover(1),DURACION);
 }
+function abrirEditorHistoria(){clearTimeout(temporizador);document.getElementById('editor-historia').style.display='block';}
+function cerrarEditorHistoria(){document.getElementById('editor-historia').style.display='none';inicioTiempo=Date.now();temporizador=setTimeout(()=>mover(1),DURACION);}
 function mover(d){indice+=d;if(indice<0)indice=0;mostrar();}
 async function enviarComentario(){
  const campo=document.getElementById('comentario');
@@ -3341,6 +3329,25 @@ mostrar();
 """, historias_json=historias_json, inicio=inicio, actual=actual,
        nombre=nombre, visualizaciones=visualizaciones)
 
+
+
+@app.route("/historia/<int:hid>/editar", methods=["POST"])
+def editar_historia(hid):
+    actual = session.get("usuario")
+    if not actual:
+        return redirect("/")
+    musica = request.form.get("musica", "").strip()
+    if musica and musica not in MUSICA_DISPONIBLE:
+        return "La música seleccionada no está disponible.", 400
+    with db() as con:
+        historia = con.execute(
+            "SELECT id FROM historias WHERE id=? AND usuario=? AND expira_en > NOW()",
+            (hid, actual)
+        ).fetchone()
+        if not historia:
+            return "No tienes permiso para editar esta historia.", 403
+        con.execute("UPDATE historias SET musica=? WHERE id=? AND usuario=?", (musica or None, hid, actual))
+    return redirect("/historias/usuario/" + actual + "/" + str(hid))
 
 @app.route("/historia/eliminar/<int:hid>", methods=["POST"])
 def eliminar_historia(hid):
@@ -4155,6 +4162,10 @@ def perfil():
             RETURNING (ultima_actividad > NOW() - INTERVAL '90 seconds') AS conectado
         """, (nombre,)).fetchone()
         conectado = bool(presencia["conectado"]) if presencia else False
+        estado_perfil = con.execute("""
+            SELECT texto, creado_en, expira_en FROM estados_perfil
+            WHERE usuario=? AND expira_en > NOW()
+        """, (nombre,)).fetchone()
         usuarios_en_linea = cargar_usuarios_en_linea(con, excluir=nombre, limite=16)
 
         seguidores = con.execute(
@@ -4241,6 +4252,22 @@ def perfil():
     .portada{height:290px;background:linear-gradient(120deg,#24152f,#60416c,#17101f);background-position:center;background-size:cover;position:relative}
     .portada img{width:100%;height:100%;object-fit:cover}
     .cabecera{padding:0 28px 22px;position:relative}
+    .estado-led-marco{position:relative;display:flex;align-items:center;gap:7px;margin:20px auto 16px;padding:7px 22px;max-width:760px;min-height:74px;border:3px double #d6b36a;border-radius:22px;background:linear-gradient(180deg,#30233b,#130f19);box-shadow:0 0 9px #d6b36a88,inset 0 0 12px #d6b36a22}
+    .estado-led-marco:before,.estado-led-marco:after{content:"";position:absolute;left:16px;right:16px;height:5px;border-top:1px dotted #f4d98e;border-bottom:1px solid #9b7138;pointer-events:none}
+    .estado-led-marco:before{top:5px}.estado-led-marco:after{bottom:5px}
+    .canastilla-adorno{color:#f5d783;font-size:27px;text-shadow:0 0 8px #f4c85a;flex:0 0 auto}
+    .estado-led-interior{flex:1;min-width:0;text-align:center;padding:5px 0}
+    .estado-led-titulo{display:block;color:#f3d37e;font-size:10px;font-weight:900;letter-spacing:2px}
+    .estado-led-texto{margin-top:5px;color:#7cff68;font-family:monospace;font-size:16px;font-weight:900;letter-spacing:1px;text-shadow:0 0 5px #37ff24,0 0 12px #37ff24;overflow-wrap:anywhere}
+    .estado-led-editar{display:flex;gap:5px;align-items:center;max-width:100%;margin:7px auto 0}
+    .estado-led-editar input{flex:1;min-width:0;padding:7px 9px;background:#100d18;color:#fff;border:1px solid #a98649;border-radius:7px;font-size:12px}
+    .estado-led-editar button{width:32px;height:30px;border:1px solid #ffe3a0;border-radius:7px;background:linear-gradient(145deg,#f8e4a5,#b8893d);color:#21182c;font-size:18px;font-weight:bold}
+    .estadisticas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0}
+    .estadisticas a,.estadisticas span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:70px;text-align:center;padding:10px 6px;border-radius:12px;background:linear-gradient(145deg,#392343,#1b1223);border:1px solid #b88a42;color:#f0d18b;text-decoration:none;font-size:12px}
+    .estadisticas strong{font-size:22px;color:#ffe0a0}
+    .acciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+    .acciones .boton{display:flex;align-items:center;justify-content:center;min-height:40px;padding:8px;border-radius:9px;text-align:center;font-size:12px;line-height:1.2}
+    @media(max-width:600px){.cabecera{padding-left:14px;padding-right:14px}.estado-led-marco{gap:4px;padding:7px 10px;min-height:68px;border-radius:18px}.canastilla-adorno{font-size:20px}.estado-led-texto{font-size:13px}.estado-led-titulo{font-size:9px}.estadisticas{gap:6px}.estadisticas strong{font-size:19px}}
 
     .foto-con-estado{position:relative;display:inline-block;margin-top:-72px;width:145px;height:145px;vertical-align:top}
     .aro-historias-perfil{position:absolute;inset:-2px;border:3px solid transparent;border-radius:50%;background:conic-gradient(#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75) border-box; -webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:giro-historia 3s linear infinite;z-index:3}
@@ -4415,10 +4442,23 @@ def perfil():
         <button class="ver-mas" onclick="document.getElementById('bio').classList.toggle('bio-corta');this.textContent=this.textContent==='Ver más'?'Ver menos':'Ver más'">Ver más</button>
         {% endif %}
 
+        <section class="estado-led-marco" aria-label="Estado de 24 horas">
+          <span class="canastilla-adorno izquierda">✥</span>
+          <div class="estado-led-interior">
+            <span class="estado-led-titulo">✦ ESTADO · 24 HORAS ✦</span>
+            <div class="estado-led-texto">{{ estado_perfil['texto'] if estado_perfil else 'Comparte tu estado cofrade' }}</div>
+          </div>
+          <span class="canastilla-adorno derecha">✥</span>
+          <form class="estado-led-editar" method="POST" action="/perfil/estado">
+            <input name="estado" maxlength="180" value="{{ estado_perfil['texto'] if estado_perfil else '' }}" placeholder="Escribe tu estado..." required>
+            <button type="submit" title="Publicar o editar estado">✎</button>
+          </form>
+        </section>
+
         <div class="estadisticas">
           <span><strong>{{ publicaciones|length }}</strong> publicaciones</span>
           <a href="/relaciones/seguidores/{{ usuario['nombre'] }}"><strong>{{ seguidores }}</strong> seguidores</a>
-          <a href="/relaciones/seguidos/{{ usuario['nombre'] }}"><strong>{{ seguidos }}</strong> seguidos</a>
+          <a href="/relaciones/seguidos/{{ usuario['nombre'] }}"><strong>{{ seguidos }}</strong> siguiendo</a>
         </div>
 
         <div class="acciones">
@@ -5407,6 +5447,10 @@ def perfil_publico(nombre):
             (nombre,)
         ).fetchone()
         conectado_publico = bool(presencia_publica["conectado"]) if presencia_publica else False
+        estado_perfil_publico = con.execute("""
+            SELECT texto FROM estados_perfil
+            WHERE usuario=? AND expira_en > NOW()
+        """, (nombre,)).fetchone()
         usuarios_en_linea = cargar_usuarios_en_linea(con, excluir=nombre, limite=16)
 
         siguiendo = con.execute(
@@ -5499,6 +5543,8 @@ def perfil_publico(nombre):
             .publicacion{background:#30233d;padding:15px;margin:15px 0;border-radius:10px}
             .foto{width:100px;height:100px;border-radius:50%;object-fit:cover}
             .bio{white-space:pre-wrap}
+            .estado-led-marco{display:flex;align-items:center;gap:8px;padding:10px;border:3px double #d6b36a;border-radius:18px;background:linear-gradient(#30233b,#130f19);box-shadow:0 0 9px #d6b36a88}
+            .canastilla-adorno{color:#f5d783;font-size:22px}.estado-led-interior{flex:1;text-align:center;min-width:0}.estado-led-titulo{display:block;color:#f3d37e;font-size:10px;letter-spacing:1.5px}.estado-led-texto{color:#7cff68;font-family:monospace;font-weight:bold;text-shadow:0 0 8px #37ff24;overflow-wrap:anywhere}
             a{color:#d6b36a}
         </style>
     </head>
@@ -5520,6 +5566,13 @@ def perfil_publico(nombre):
         <p style="color:{{ '#35ed79' if conectado_publico else '#aaa' }}">● {{ 'En línea' if conectado_publico else 'Desconectado' }}</p>
         {% if usuario['ciudad'] %}<p>📍 {{ usuario['ciudad'] }}</p>{% endif %}
         <p class="bio">{{ usuario['biografia'] or "Todavía no ha escrito su biografía." }}</p>
+        {% if estado_perfil_publico %}
+        <section class="estado-led-marco" style="margin:18px 0">
+          <span class="canastilla-adorno">✥</span>
+          <div class="estado-led-interior"><span class="estado-led-titulo">✦ ESTADO · 24 HORAS ✦</span><div class="estado-led-texto">{{ estado_perfil_publico['texto'] }}</div></div>
+          <span class="canastilla-adorno">✥</span>
+        </section>
+        {% endif %}
 
         {% if usuario['pertenece_hermandad'] and usuario['hermandad_nombre'] %}
         <h2>⛪ Hermandad</h2>
